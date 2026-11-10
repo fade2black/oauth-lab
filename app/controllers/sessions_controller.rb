@@ -36,7 +36,14 @@ class SessionsController < ApplicationController
     tokens = exchange_code(params[:code], oauth["code_verifier"])
     return render plain: "Token exchange failed", status: :unauthorized unless tokens
 
-    render plain: "Token response contains: #{tokens.keys.join(", ")}"
+    begin
+      claims = Entra::IdToken.validate!(tokens["id_token"], nonce: oauth["nonce"])
+    rescue Entra::IdToken::Invalid => e
+      Rails.logger.warn("ID token rejected: #{e.message}")
+      return render plain: "Invalid ID token", status: :unauthorized
+    end
+
+    render plain: "Valid ID token for #{claims["name"]} (oid #{claims["oid"]}, tid #{claims["tid"]})"
   end
 
   # DELETE /logout (step 9)
