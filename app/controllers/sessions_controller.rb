@@ -60,9 +60,13 @@ class SessionsController < ApplicationController
     redirect_to root_path
   end
 
-  # DELETE /logout (step 9)
+  # DELETE /logout
   def destroy
-    head :not_implemented
+    reset_session # end our app's session
+
+    # End Entra's login session too, otherwise the next login would happen silently.
+    redirect_to Entra::Discovery.config.fetch("end_session_endpoint"),
+                allow_other_host: true, status: :see_other
   end
 
   private

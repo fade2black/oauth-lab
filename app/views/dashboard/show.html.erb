@@ -1,0 +1,17 @@
+<h1>Dashboard</h1>
+<p>The claims from the ID token Entra issued for this login:</p>
+
+<table>
+  <% @claims.each do |name, value| %>
+    <tr>
+      <th><code><%= name %></code></th>
+      <td>
+        <% if %w[exp iat nbf].include?(name) %>
+          <%= Time.at(value) %> <small>(<%= value %>)</small>
+        <% else %>
+          <code><%= value %></code>
+        <% end %>
+      </td>
+    </tr>
+  <% end %>
+</table>

@@ -10,6 +10,7 @@ Rails.application.routes.draw do
   post   "login"         => "sessions#create",   as: :login
   get    "auth/callback" => "sessions#callback", as: :auth_callback
   delete "logout"        => "sessions#destroy",  as: :logout
+  get    "dashboard"     => "dashboard#show",    as: :dashboard
 
   # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)
   # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest

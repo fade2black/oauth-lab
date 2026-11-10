@@ -54,3 +54,7 @@ th { color: var(--muted); font-weight: 600; width: 30%; }
 
 code, pre { font-family: ui-monospace, Menlo, monospace; font-size: 14px; }
 pre { overflow-x: auto; padding: 12px; background: var(--bg); border-radius: 8px; }
+
+nav { display: flex; gap: 16px; align-items: center; margin-bottom: 24px; }
+nav a { color: var(--accent); text-decoration: none; }
+form.inline { display: inline; margin-left: auto; }
