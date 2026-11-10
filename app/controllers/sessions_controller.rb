@@ -1,3 +1,5 @@
+require "net/http"
+
 class SessionsController < ApplicationController
   # POST /login: start the login (step 5)
   def create
@@ -15,9 +17,26 @@ class SessionsController < ApplicationController
     redirect_to authorization_url(state:, nonce:, code_verifier:), allow_other_host: true
   end
 
-  # GET /auth/callback: Entra sends the browser back here (steps 6-8)
+  # GET /auth/callback: Entra sends the browser back here
   def callback
-    head :not_implemented
+    # Take the values out of THIS browser's session and remove them: one use only.
+    oauth = session.delete(:oauth)
+
+    # Entra reported an error, e.g. the user clicked Cancel.
+    if params[:error].present?
+      return render plain: "Login failed: #{params[:error]}", status: :unauthorized
+    end
+
+    # CSRF defense: the state must match the one stored in this browser's session.
+    unless oauth && params[:state].present? &&
+           ActiveSupport::SecurityUtils.secure_compare(params[:state], oauth["state"])
+      return render plain: "Invalid state", status: :unauthorized
+    end
+
+    tokens = exchange_code(params[:code], oauth["code_verifier"])
+    return render plain: "Token exchange failed", status: :unauthorized unless tokens
+
+    render plain: "Token response contains: #{tokens.keys.join(", ")}"
   end
 
   # DELETE /logout (step 9)
@@ -46,5 +65,35 @@ class SessionsController < ApplicationController
   # PKCE: BASE64URL(SHA256(code_verifier)), without "=" padding
   def code_challenge_for(code_verifier)
     Base64.urlsafe_encode64(Digest::SHA256.digest(code_verifier), padding: false)
+  end
+
+  # Back channel: our server calls Entra's /token directly.
+  # Returns the parsed JSON response, or nil if Entra refused.
+  def exchange_code(code, code_verifier)
+    uri = URI(Entra::Discovery.config.fetch("token_endpoint"))
+    entra = Rails.application.credentials.entra
+
+    form = {
+      grant_type:    "authorization_code",
+      code:,
+      redirect_uri:  Rails.configuration.x.entra.redirect_uri, # must equal the one sent in /login
+      code_verifier:,                                         # PKCE proof
+      client_id:     entra[:client_id],
+      client_secret: entra[:client_secret]                    # proves we are oauth-lab
+    }
+
+    response = Net::HTTP.start(uri.host, uri.port, use_ssl: true,
+                               open_timeout: 5, read_timeout: 5) do |http|
+      http.post(uri.request_uri, URI.encode_www_form(form))
+    end
+    body = JSON.parse(response.body)
+
+    unless response.is_a?(Net::HTTPSuccess)
+      # Log only Entra's error code, never the request (it contains the secret).
+      Rails.logger.warn("Token exchange failed: #{body["error"]}")
+      return nil
+    end
+
+    body
   end
 end
