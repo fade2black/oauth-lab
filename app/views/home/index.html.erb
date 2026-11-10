@@ -1,3 +1,7 @@
 <h1>OAuth Lab</h1>
 
-<%= button_to "Log in with Microsoft", login_path %>
+<% if current_user %>
+  <p>Logged in as <strong><%= current_user["name"] %></strong> (<%= current_user["email"] %>)</p>
+<% else %>
+  <%= button_to "Log in with Microsoft", login_path %>
+<% end %>

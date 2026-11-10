@@ -43,7 +43,21 @@ class SessionsController < ApplicationController
       return render plain: "Invalid ID token", status: :unauthorized
     end
 
-    render plain: "Valid ID token for #{claims["name"]} (oid #{claims["oid"]}, tid #{claims["tid"]})"
+    # New session ID after login: defends against session fixation.
+    reset_session
+
+    # Identify the user by oid + tid (permanent).
+    # `name` and `email` are for display only.
+    session[:user] = {
+      "oid" => claims["oid"],
+      "tid" => claims["tid"],
+      "name" => claims["name"],
+      "email" => claims["email"] || claims["preferred_username"]
+    }
+
+    session[:id_token_claims] = claims
+
+    redirect_to root_path
   end
 
   # DELETE /logout (step 9)
