@@ -27,3 +27,19 @@
 #   # Report violations without enforcing the policy.
 #   # config.content_security_policy_report_only = true
 # end
+
+# Content Security Policy: which sources our pages may load from or send to.
+Rails.application.configure do
+  config.content_security_policy do |policy|
+    policy.default_src :self
+    policy.script_src  :self
+    policy.style_src   :self
+    policy.img_src     :self
+    policy.font_src    :self
+    policy.object_src  :none
+    policy.base_uri    :self
+    # Forms may submit to us, and the redirects after them may go to Entra (login and logout).
+    policy.form_action :self, "https://login.microsoftonline.com"
+    policy.frame_ancestors :none # no other site may embed our pages
+  end
+end

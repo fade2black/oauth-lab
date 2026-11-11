@@ -38,5 +38,10 @@ module OauthLab
 
     # Don't generate system test files.
     config.generators.system_tests = nil
+
+    config.action_dispatch.default_headers.merge!(
+      "Referrer-Policy" => "no-referrer", # never send our URLs as Referer
+      "X-Frame-Options" => "DENY" # no framing, for old browsers
+    )
   end
 end
