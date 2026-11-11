@@ -42,9 +42,13 @@ module FakeEntra
     })
   end
 
+  def token_url
+    "#{entra_base}/oauth2/v2.0/token"
+  end
+
   # Fake /token: returns the given ID token.
   def stub_entra_token(id_token:)
-    stub_request(:post, "#{entra_base}/oauth2/v2.0/token").to_return_json(body: {
+    stub_request(:post, token_url).to_return_json(body: {
       token_type:   "Bearer",
       access_token: "fake-access-token",
       id_token:     id_token
@@ -63,9 +67,16 @@ module FakeEntra
     JWT.encode(claims, key, algorithm, { kid: KID })
   end
 
-  # Clicks "Log in" and returns the parameters our app sent to Entra (state, nonce, ...).
-  def start_login
-    post login_path
-    URI.decode_www_form(URI(response.location).query).to_h
+  # Clicks "Log in" in the given browser (default: the test's own) and
+  # returns the parameters our app sent to Entra (state, nonce, ...).
+  def start_login(browser = self)
+    browser.post login_path
+    URI.decode_www_form(URI(browser.response.location).query).to_h
+  end
+  # A complete login as the user with this oid, in the given browser (default: the test's own).
+  def log_in_as(oid, browser = self)
+    params = start_login(browser)
+    stub_entra_token(id_token: id_token(nonce: params["nonce"], oid: oid, name: oid))
+    browser.get auth_callback_path, params: { code: "code-#{oid}", state: params["state"] }
   end
 end
