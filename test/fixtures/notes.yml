@@ -1,0 +1,11 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  owner_tid: MyString
+  owner_oid: MyString
+  body: MyText
+
+two:
+  owner_tid: MyString
+  owner_oid: MyString
+  body: MyText
