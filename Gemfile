@@ -38,3 +38,5 @@ group :development do
 end
 
 gem "jwt", "~> 3.3"
+
+gem "webmock", "~> 3.34", group: :test
