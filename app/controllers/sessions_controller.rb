@@ -10,28 +10,34 @@ class SessionsController < ApplicationController
     # code_verifier: stays on our server; only its hash (code_challenge) goes to IdP
     code_verifier = SecureRandom.urlsafe_base64(64) # 86 characters (PKCE allows 43-128)
 
-    # Stored on the server. The browser only holds the session ID cookie.
-    # `allow_other_host: true` is needed because Rails blocks redirects to other domains by default.
-    session[:oauth] = { "state" => state, "nonce" => nonce, "code_verifier" => code_verifier }
+    # VULN (login CSRF): login data cached by `state` only, NOT bound to this
+    # browser's session. Any browser that later presents this `state` is trusted.
+    Rails.cache.write("oauth:#{state}",
+                      { "nonce" => nonce, "code_verifier" => code_verifier },
+                      expires_in: 5.minutes)
 
     redirect_to authorization_url(state:, nonce:, code_verifier:), allow_other_host: true
   end
 
   # GET /auth/callback: Entra sends the browser back here
   def callback
-    # Take the values out of THIS browser's session and remove them: one use only.
-    oauth = session.delete(:oauth)
+    if ENV["CAPTURE"] == "1"
+      return render plain: request.original_url
+    end
+
+    # VULN (login CSRF): look the login data up by `state` from the shared cache.
+    # No check that this `state` belongs to the requesting browser's session.
+    oauth = params[:state].present? ? Rails.cache.read("oauth:#{params[:state]}") : nil
+    Rails.cache.delete("oauth:#{params[:state]}") if oauth
 
     # Entra reported an error, e.g. the user clicked Cancel.
     if params[:error].present?
       return render plain: "Login failed: #{params[:error]}", status: :unauthorized
     end
 
-    # CSRF defense: the state must match the one stored in this browser's session.
-    unless oauth && params[:state].present? &&
-           ActiveSupport::SecurityUtils.secure_compare(params[:state], oauth["state"])
-      return render plain: "Invalid state", status: :unauthorized
-    end
+    # VULN (login CSRF): we only check that SOME login used this `state`,
+    # not that it belongs to the requesting browser. No session binding.
+    return render plain: "Invalid state", status: :unauthorized unless oauth
 
     tokens = exchange_code(params[:code], oauth["code_verifier"])
     return render plain: "Token exchange failed", status: :unauthorized unless tokens
