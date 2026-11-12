@@ -40,7 +40,7 @@ module OauthLab
     config.generators.system_tests = nil
 
     config.action_dispatch.default_headers.merge!(
-      "Referrer-Policy" => "no-referrer", # never send our URLs as Referer
+      "Referrer-Policy" => "same-origin", # never send our URLs as Referer
       "X-Frame-Options" => "DENY" # no framing, for old browsers
     )
   end
