@@ -8,7 +8,7 @@ class ApplicationController < ActionController::Base
 
   # The logged-in user (oid, tid, name, email), or nil.
   def current_user
-    session[:user]
+    @current_user ||= User.find_by(id: session[:user_id])
   end
 
   # For pages that need a login.

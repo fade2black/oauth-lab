@@ -48,13 +48,12 @@ class SessionsController < ApplicationController
 
     # Identify the user by oid + tid (permanent).
     # `name` and `email` are for display only.
-    session[:user] = {
-      "oid" => claims["oid"],
-      "tid" => claims["tid"],
-      "name" => claims["name"],
-      "email" => claims["email"] || claims["preferred_username"]
-    }
+    user = User.find_or_create_by(oid: claims["oid"], tid: claims["tid"]) do |usr|
+      usr.role = "reader"
+    end
+    user.update!(name: claims["name"], email: claims["email"] || claims["preferred_username"])
 
+    session[:user_id] = user.id
     session[:id_token_claims] = claims
 
     redirect_to root_path
