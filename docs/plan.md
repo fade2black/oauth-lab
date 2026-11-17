@@ -12,10 +12,10 @@ used to list as undecided.
 ## Stage A - finish the baseline application
 
 1. Migrate the datastore from SQLite to PostgreSQL (local docker compose),
-   replacing the toy `notes` table.
+   replacing the toy `notes` table. ✅
 2. Add a `User` model keyed by `oid` + `tid` with a `role` column, and have
    login look up or create that record instead of only holding claims in the
-   session.
+   session. ✅
 3. Add `Post` and `Draft` models (author-owned) with create, edit, delete, and
    publish actions.
 4. Add a `Comment` model (reader-owned) with create, edit, and delete, plus
@@ -69,7 +69,12 @@ for Stage B.
 - Stage A: in progress. Step 1 (migrate SQLite to PostgreSQL via docker
   compose) is done: `Gemfile`, `config/database.yml`, and `db/schema.rb`
   updated, `docker-compose.yml` added, and the full test suite is green
-  against Postgres. See `docs/journal.md` Entry #2. Steps 2-10 not started.
+  against Postgres. See `docs/journal.md` Entry #2. Step 2 (`User` model
+  keyed by `oid`+`tid`, default role `reader` on first login, `current_user`
+  now backed by the database) is done: migration, `app/models/user.rb`,
+  `SessionsController#callback`, `ApplicationController#current_user`, and
+  tests (`test/models/user_test.rb`, `test/integration/user_provisioning_test.rb`)
+  all in place and the full suite is green. Steps 3-10 not started.
 - Stage B: not started.
 - Stage C: not started (Phases I and II are already done; see CLAUDE.md
   section 3).
