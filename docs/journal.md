@@ -43,3 +43,31 @@ demonstrate they fail on an introduced vulnerability.
 - Phase II Threat Modeling & Requirements -> docs/threat-model.md,
   docs/security-requirements.md
 - Later phases -> automation (CI), governance, deployment/hardening docs.
+
+## Entry #2 - 17 Nov, 2026 - Datastore migration: SQLite to PostgreSQL
+
+**Decision.** Confirmed the build-full-baseline-first plan in `docs/plan.md`
+and started Stage A. Step 1 is migrating the datastore from SQLite to
+PostgreSQL, since the locked design decisions in `CLAUDE.md` section 6 call
+for PostgreSQL and local docker compose.
+
+**What changed.**
+- `Gemfile` / `Gemfile.lock`: dropped `sqlite3`, added `pg` (~> 1.5).
+- `config/database.yml`: adapter changed to `postgresql`; host, port,
+  username, and password read from `DATABASE_HOST`, `DATABASE_PORT`,
+  `DATABASE_USERNAME`, and `DATABASE_PASSWORD` environment variables, with
+  development-only defaults (`oauth_lab` / `oauth_lab_dev_password`) so a
+  fresh checkout runs without extra setup; production has no password
+  default, so a missing environment variable fails loudly instead of
+  connecting with a guessable one.
+- `docker-compose.yml` (new, at repo root): a single `postgres:16` service
+  for local development, matching the `config/database.yml` defaults.
+- `db/schema.rb` regenerated against Postgres (now declares the
+  `pg_catalog.plpgsql` extension instead of SQLite pragmas).
+- Local `storage/development.sqlite3` and `storage/test.sqlite3` are stale
+  and were left in place (they are gitignored, so this is not a committed
+  change); they can be deleted locally whenever convenient.
+
+**Verification.** `bin/rails db:create db:migrate` against the docker
+compose Postgres container, then `bin/rails test`: full suite green (login,
+CSRF, replay, PKCE, session fixation, ID token, notes, headers).
