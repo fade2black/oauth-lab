@@ -75,8 +75,7 @@ authority for authorization (RBAC) and for machine identity (API tokens).
 ## 6. User types (principals)
 - **Anonymous** - reads published posts; may be allowed to comment per policy.
 - **Reader** - authenticated; create/edit/delete own comments.
-- **Editor** - create/edit posts, manage drafts, publish, add featured images,
-  create draft share links.
+- **Editor** - create/edit posts, manage drafts, publish, and add featured images.
 - **Moderator** - reader rights plus delete any comment.
 - **Admin** - manage users and roles, disable accounts, manage API clients, read
   the audit log.
