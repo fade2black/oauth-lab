@@ -74,7 +74,7 @@ authority for authorization (RBAC) and for machine identity (API tokens).
 
 ## 6. User types (principals)
 An authenticated user holds one or more of these roles and may do whatever any
-of them allows. A new user starts as a reader.
+of them allows. A new user starts as a reader and an author.
 - **Anonymous** - not logged in; reads published posts only.
 - **Reader** - creates, edits, and deletes their own comments.
 - **Author** - creates, edits, deletes, and publishes their own posts and drafts.

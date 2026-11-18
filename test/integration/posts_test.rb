@@ -19,7 +19,8 @@ class PostsTest < ActionDispatch::IntegrationTest
   end
 
   test "creating a post requires the author role" do
-    log_in_as("alice") # default role on first login: reader
+    User.create!(oid: "alice", tid: tenant_id, roles: [ "reader" ]) # an admin removed author
+    log_in_as("alice")
 
     get new_post_path
     assert_response :forbidden
@@ -27,6 +28,16 @@ class PostsTest < ActionDispatch::IntegrationTest
     post posts_path, params: { post: { title: "hello", body: "world" } }
     assert_response :forbidden
     assert_not Post.exists?(title: "hello")
+  end
+
+  test "a newly logged-in user can write and publish a post" do
+    log_in_as("alice") # first login: reader + author
+
+    post posts_path, params: { post: { title: "hello", body: "world" } }
+    created = Post.find_by!(title: "hello")
+    patch publish_post_path(created)
+
+    assert_equal "published", created.reload.status
   end
 
   test "a draft is visible to its author but not to another user" do

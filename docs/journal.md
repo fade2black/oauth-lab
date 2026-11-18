@@ -395,3 +395,13 @@ management, the self-protection guard, a moderator trying to grant
 themselves admin (403), disabled-user lockout, and a revoked client's
 existing token being rejected. Full suite: 110 runs, 367 assertions, 0
 failures. `bin/rubocop` clean on 67 files; `bin/brakeman` 0 warnings.
+
+**Follow-up decision: new users are readers and authors.** With `reader`
+as the only default, a new user could comment but not post, and an admin
+had to grant `author` to every writer by hand. The user decided that every
+logged-in user should be able to write and publish their own posts, so a
+first login now creates the user with `["reader", "author"]` (in
+`SessionsController` and as the column default). The permission matrix is
+unchanged, and an admin can still remove `author` from an account. Existing
+accounts are not changed by the migration. Full suite: 111 runs, 368
+assertions, 0 failures.

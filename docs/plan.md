@@ -125,9 +125,11 @@ for Stage B.
   their own roles or status. Admins can list, create, rotate, and revoke API
   clients; a new or rotated secret is rendered once with `Cache-Control:
   no-store`. Views now ask the same `Authorization` table (`can?`) before
-  showing a control, and a denial renders a readable 403 page. Full suite:
-  110 runs, 367 assertions, 0 failures; `bin/rubocop` and `bin/brakeman`
-  clean. Step 8 (tag `baseline-clean`) not started.
+  showing a control, and a denial renders a readable 403 page. New users
+  start with `reader` and `author`, so every logged-in user can comment and
+  write their own posts. Full suite: 111 runs, 368 assertions, 0 failures;
+  `bin/rubocop` and `bin/brakeman` clean. Step 8 (tag `baseline-clean`) not
+  started.
 - Stage B: not started.
 - Stage C: not started (Phases I and II are already done; see CLAUDE.md
   section 3).

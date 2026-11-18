@@ -108,7 +108,8 @@ educational provider. The educational-provider account is used first.
   `docs/security-requirements.md`. Summary:
   - Roles: anonymous, reader, author, editor, moderator, admin.
   - A user holds one or more roles and may do whatever any of their roles
-    allows (the union of their grants). An API client holds exactly one role.
+    allows (the union of their grants). A new user starts with `reader` and
+    `author`. An API client holds exactly one role.
   - `anonymous` is read-only (reads published posts, cannot comment).
   - `reader` manages their own comments.
   - `author` creates, edits, deletes, and publishes their own posts and drafts.

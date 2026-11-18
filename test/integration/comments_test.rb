@@ -15,7 +15,7 @@ class CommentsTest < ActionDispatch::IntegrationTest
   end
 
   test "a reader can comment on a post" do
-    log_in_as("alice") # default role on first login: reader
+    log_in_as("alice") # first login: reader + author
     post_record = published_post
 
     post post_comments_path(post_record), params: { comment: { body: "Nice post!" } }

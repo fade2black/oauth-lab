@@ -53,7 +53,7 @@ any of them allows; an API client holds exactly one role.
   session, no `oid`/`tid`). This is the default state *before* login, not an
   assigned role. An anonymous visitor is **read-only**: they can read published
   posts and nothing else - no commenting, no writing, no submitting data. To
-  comment, a visitor must log in (becoming a `reader`).
+  comment or post, a visitor must log in (becoming a `reader` and an `author`).
 - **reader** - an authenticated human (logged in via Entra ID) holding the reader
   role: reads posts and manages their own comments.
 - **author** - an authenticated human who creates and manages their **own** posts
