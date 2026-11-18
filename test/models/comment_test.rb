@@ -1,0 +1,28 @@
+require "test_helper"
+
+class CommentTest < ActiveSupport::TestCase
+  def valid_post
+    author = User.create!(oid: "author-1", tid: "tenant-1", role: "author")
+    Post.create!(title: "t", body: "b", author: author, status: "published")
+  end
+
+  def valid_user
+    User.create!(oid: "reader-1", tid: "tenant-1", role: "reader")
+  end
+
+  test "body is required" do
+    comment = Comment.new(post: valid_post, user: valid_user)
+    assert_not comment.valid?
+    assert_includes comment.errors[:body], "can't be blank"
+  end
+
+  test "a post is required" do
+    comment = Comment.new(user: valid_user, body: "hi")
+    assert_not comment.valid?
+  end
+
+  test "a user is required" do
+    comment = Comment.new(post: valid_post, body: "hi")
+    assert_not comment.valid?
+  end
+end

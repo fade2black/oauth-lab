@@ -1,0 +1,10 @@
+<%= form_with model: @post do |form| %>
+  <% @post.errors.full_messages.each do |message| %>
+    <p class="error"><%= message %></p>
+  <% end %>
+  <%= form.label :title %>
+  <%= form.text_field :title %>
+  <%= form.label :body %>
+  <%= form.text_area :body, rows: 8 %>
+  <%= form.submit %>
+<% end %>

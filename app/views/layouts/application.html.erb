@@ -28,10 +28,14 @@
         <nav>
             <%= link_to "Home", root_path %>
             <%= link_to "Dashboard", dashboard_path %>
-            <%= link_to "Notes", notes_path %>
+            <%= link_to "Posts", posts_path %>
             <%= button_to "Log out", logout_path, method: :delete, form: { class: "inline" } %>
         </nav>
         <% end %>
+
+      <% flash.each do |type, message| %>
+        <p class="flash <%= type %>"><%= message %></p>
+      <% end %>
 
       <%= yield %>
     </main>

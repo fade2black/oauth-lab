@@ -1,0 +1,32 @@
+<h1><%= @post.title %></h1>
+<p><small>by <%= @post.author.name %> · <%= @post.status %></small></p>
+<div><%= simple_format(@post.body) %></div>
+
+<% if current_user == @post.author %>
+  <%= link_to "Edit", edit_post_path(@post) %>
+  <% if @post.status == "draft" %>
+    <%= button_to "Publish", publish_post_path(@post), method: :patch %>
+  <% end %>
+  <%= button_to "Delete", post_path(@post), method: :delete %>
+<% end %>
+
+<h2>Comments</h2>
+<% @post.comments.order(created_at: :asc).each do |comment| %>
+  <div class="comment">
+    <p><%= comment.body %></p>
+    <small>by <%= comment.user.name %></small>
+    <% if current_user == comment.user && current_user.role == "reader" %>
+      <%= link_to "Edit", edit_comment_path(comment) %>
+    <% end %>
+    <% if (current_user == comment.user && current_user&.role == "reader") || current_user&.role == "moderator" %>
+      <%= button_to "Delete", comment_path(comment), method: :delete %>
+    <% end %>
+  </div>
+<% end %>
+
+<% if current_user&.role == "reader" %>
+  <%= form_with model: Comment.new, url: post_comments_path(@post) do |form| %>
+    <%= form.text_area :body, rows: 3, placeholder: "Write a comment…" %>
+    <%= form.submit "Post comment" %>
+  <% end %>
+<% end %>
