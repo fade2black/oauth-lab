@@ -19,7 +19,9 @@ A user holds **one or more roles** and is allowed an action if *any* of their
 roles has a matching grant, so their permissions are the union of their roles'
 grants. Combining roles never creates a permission that none of the roles holds.
 For example, an admin who should also moderate is given both `admin` and
-`moderator`. A new user starts with `reader` only. An API client holds exactly
+`moderator`. A new user starts with `reader` and `author`, so every logged-in
+user can comment and write their own posts; an admin can remove either role. An
+API client holds exactly
 one role.
 
 ### Permission matrix

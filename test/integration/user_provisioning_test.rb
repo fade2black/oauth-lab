@@ -3,12 +3,12 @@ require "test_helper"
 class UserProvisioningTest < ActionDispatch::IntegrationTest
   include FakeEntra
 
-  test "a first login creates a user with only the reader role" do
+  test "a first login creates a user with the reader and author roles" do
     log_in_as("alice")
 
     user = User.find_by(oid: "alice", tid: tenant_id)
     assert user
-    assert_equal [ "reader" ], user.roles
+    assert_equal [ "reader", "author" ], user.roles
     assert_equal "alice", user.name # log_in_as sets name: oid
   end
 

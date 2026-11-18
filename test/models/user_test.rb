@@ -25,8 +25,8 @@ class UserTest < ActiveSupport::TestCase
     assert_equal [ "admin", "moderator" ], user.roles
   end
 
-  test "a new user defaults to the reader role" do
-    assert_equal [ "reader" ], User.create!(oid: "u1", tid: "t1").roles
+  test "a new user defaults to the reader and author roles" do
+    assert_equal [ "reader", "author" ], User.create!(oid: "u1", tid: "t1").roles
   end
 
   test "oid is unique within a tid" do

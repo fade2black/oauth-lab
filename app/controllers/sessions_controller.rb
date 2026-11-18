@@ -49,7 +49,7 @@ class SessionsController < ApplicationController
     # Identify the user by oid + tid (permanent).
     # `name` and `email` are for display only.
     user = User.find_or_create_by(oid: claims["oid"], tid: claims["tid"]) do |usr|
-      usr.roles = [ "reader" ]
+      usr.roles = [ "reader", "author" ]
     end
 
     return render plain: "Account disabled", status: :forbidden unless user.active
