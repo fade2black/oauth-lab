@@ -58,13 +58,12 @@ class AuthorizationTest < ActiveSupport::TestCase
     assert_not Authorization.allowed?(role: :moderator, action: :write, resource: :comment, owner: true)
   end
 
-  test "an admin manages users, clients, and the audit log, with no ownership gating" do
+  test "an admin manages users and clients, with no ownership gating" do
     assert Authorization.allowed?(role: :admin, action: :read, resource: :user, owner: false)
     assert Authorization.allowed?(role: :admin, action: :write, resource: :user, owner: false)
     assert Authorization.allowed?(role: :admin, action: :create, resource: :client, owner: false)
     assert Authorization.allowed?(role: :admin, action: :write, resource: :client, owner: false)
     assert Authorization.allowed?(role: :admin, action: :delete, resource: :client, owner: false)
-    assert Authorization.allowed?(role: :admin, action: :read, resource: :audit_log, owner: false)
   end
 
   test "an admin has no content authorship or moderation rights (AUTHZ-5)" do

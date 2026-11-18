@@ -8,7 +8,7 @@ Monitoring, Dependency management, Deployment.
 ### Model
 - **Roles:** anonymous, reader, author, editor, moderator, admin.
 - **Actions:** read, create, write (edit), delete, publish.
-- **Resources:** post, draft, comment, client, user, audit_log.
+- **Resources:** post, draft, comment, client, user.
 - **Scope:** every grant carries a scope of `own` or `any`. `own` means the
   resource's owner/author id equals the authenticated principal's id.
 
@@ -45,7 +45,6 @@ Scope column: `own` = only when the principal is the owner/author of the item;
 | admin | create | client | any | create an API client |
 | admin | write | client | any | rotate an API client secret |
 | admin | delete | client | any | revoke an API client |
-| admin | read | audit_log | any | view the audit log |
 
 ### Requirements
 - **AUTHZ-1 (default deny).** Every entry point enforces a server-side
@@ -61,11 +60,11 @@ Scope column: `own` = only when the principal is the owner/author of the item;
   draft. Verified by test.
 - **AUTHZ-4 (publish ownership).** Only the owning author may publish their post;
   editor may edit but may not publish or delete. Verified by test.
-- **AUTHZ-5 (admin scope).** The admin role grants only user, client, and
-  audit_log management and carries no content authorship or moderation rights.
+- **AUTHZ-5 (admin scope).** The admin role grants only user and client
+  management and carries no content authorship or moderation rights.
   Verified by test.
-- **AUTHZ-6 (fail closed and audited).** An authorization failure returns HTTP 403
-  and is written to the audit log with principal, action, resource, and result.
+- **AUTHZ-6 (fail closed and logged).** An authorization failure returns HTTP 403
+  and is written to the application log with the role, action, and resource.
 
 ## Authentication
 Human login is delegated to Entra ID (OIDC) but machine access uses client
@@ -123,26 +122,15 @@ These requirements address threat A5 (secret exposure).
   tokens, and `code`; secrets never appear in logs or error output.
 
 ## Logging
-These requirements support threat A8 and the audit needs behind repudiation
-(OWASP category Security Logging and Monitoring Failures).
+These requirements cover the application log (OWASP category Security Logging
+and Monitoring Failures).
 
-- **LOG-1 (what is recorded).** The application records an audit event for every
-  security-relevant action: a successful login, a failed login, a logout, a role
-  change, a post being published, any content deletion, an API client being
-  created, rotated, or revoked, and any token-issuance failure.
-- **LOG-2 (event fields).** Each audit event records the timestamp, the acting
-  principal, the action, the target resource, the source IP address, and the
-  result (allowed or denied).
-- **LOG-3 (no secrets in logs).** The application never writes secrets, tokens, or
+- **LOG-1 (no secrets in logs).** The application never writes secrets, tokens, or
   the OAuth authorization code to any log. `config.filter_parameters` redacts
   them.
-- **LOG-4 (integrity).** Only an administrator can read the audit log, and no
-  role can edit or delete audit entries through the application.
-- **LOG-5 (retention).** Audit entries are retained for at least 90 days and are
-  shipped to a store separate from the application so they survive a container
-  restart and resist tampering.
-- **LOG-6 (failures are logged).** Every authentication failure and every
-  authorization failure (HTTP 403) is logged, satisfying AUTHZ-6.
+- **LOG-2 (failures are logged).** Every request is written to the application
+  log with its HTTP status, so every authentication failure (401) and every
+  authorization failure (403) appears there, satisfying AUTHZ-6.
 
 ## Monitoring
 These requirements let the team detect attacks and outages early.

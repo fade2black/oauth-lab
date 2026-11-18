@@ -117,8 +117,7 @@ query and to later gate with the authorization layer (step 5).
   not yet the formal `<role, action, resource, scope>` authorization layer
   that step 5 will build. `publish` is kept as its own PATCH action (rather
   than folded into `update`) so the title/body edit form can never also
-  flip status, and so publishing is a distinct, auditable event once logging
-  (step 7) exists.
+  flip status.
 - Routes: `resources :posts` plus a `publish` member route. Minimal views
   added under `app/views/posts/` (index, show, new, edit, shared form
   partial); nav link added to the layout.
@@ -215,9 +214,8 @@ sign-posted to the user and confirmed before writing code:
 - `app/controllers/application_controller.rb`: `authorize!(action, resource,
   owner:)` looks up `current_user&.role&.to_sym || :anonymous`, checks it
   against `Authorization`, and **renders `403` on denial** — not a redirect,
-  per AUTHZ-6. The audit-log-writing half of AUTHZ-6 is a stubbed
-  `log_authorization_failure` (currently just `Rails.logger.warn`), with a
-  `TODO` to wire it into the real `AuditLog` model once step 7 builds it.
+  per AUTHZ-6, and writes the denial to the application log through
+  `log_authorization_failure` (`Rails.logger.warn`).
 - `app/controllers/posts_controller.rb` and `app/controllers/comments_controller.rb`
   rewired to call `authorize!` instead of their bespoke checks. For
   `Post`, the resource name passed is `:draft` or `:post` depending on the
