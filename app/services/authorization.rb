@@ -20,8 +20,7 @@ class Authorization
     { role: :admin,     action: :write,   resource: :user,      scope: :any },
     { role: :admin,     action: :create,  resource: :client,    scope: :any },
     { role: :admin,     action: :write,   resource: :client,    scope: :any },
-    { role: :admin,     action: :delete,  resource: :client,    scope: :any },
-    { role: :admin,     action: :read,    resource: :audit_log, scope: :any }
+    { role: :admin,     action: :delete,  resource: :client,    scope: :any }
   ].freeze
 
   def self.allowed?(role:, action:, resource:, owner: false)

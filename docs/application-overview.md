@@ -23,10 +23,10 @@ flowchart LR
     APIClient["API client<br/>external system<br/>client credentials, JWT"]
 
     subgraph ACA["Azure Container Apps"]
-        Rails["Rails 8 app<br/>Web UI and JSON API<br/>OIDC client for Entra ID<br/>/oauth/token issues JWTs<br/>RBAC checks, audit log"]
+        Rails["Rails 8 app<br/>Web UI and JSON API<br/>OIDC client for Entra ID<br/>/oauth/token issues JWTs<br/>RBAC checks"]
     end
 
-    DB[("Azure PostgreSQL<br/>posts, users, clients, log")]
+    DB[("Azure PostgreSQL<br/>posts, users, clients")]
     Entra["Entra ID<br/>signs users in<br/>ID token with role"]
     Images["Image hosts<br/>https URLs from editors<br/>fetched by the server"]
     GHA["GitHub Actions<br/>build, scan, push"]
@@ -77,8 +77,7 @@ authority for authorization (RBAC) and for machine identity (API tokens).
 - **Reader** - authenticated; create/edit/delete own comments.
 - **Editor** - create/edit posts, manage drafts, publish, and add featured images.
 - **Moderator** - reader rights plus delete any comment.
-- **Admin** - manage users and roles, disable accounts, manage API clients, read
-  the audit log.
+- **Admin** - manage users and roles, disable accounts, manage API clients.
 - **API client** - non-human machine principal authenticating via client
   credentials; carries a role resolved from the database per request.
 
@@ -95,9 +94,6 @@ authority for authorization (RBAC) and for machine identity (API tokens).
 ## 8. Administrative functionality
 - Manage users: view users and roles, disable/enable accounts.
 - Manage API clients: create (secret shown once), rotate secret, revoke.
-- Governance: read-only audit log of security-relevant events (logins, failed
-  logins, logout, role changes, publish, delete, client create/rotate/revoke,
-  token-issuance failures) with time, principal, action, target, IP, result.
 
 ## 9. Why this application is suitable for security assessment
 It concentrates, in a small codebase under my control, the high-value AppSec risk

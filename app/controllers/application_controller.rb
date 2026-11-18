@@ -27,8 +27,6 @@ class ApplicationController < ActionController::Base
     head :forbidden
   end
 
-  # TODO (Stage A step 7): write this denial to the AuditLog model once it
-  # exists, with principal/action/resource/result, per AUTHZ-6.
   def log_authorization_failure(action, resource)
     Rails.logger.warn("authorization denied: role=#{current_user&.role || 'anonymous'} action=#{action} resource=#{resource}")
   end

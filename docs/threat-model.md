@@ -59,8 +59,7 @@ Who interacts with the application and what identity each one carries.
 - **editor** - an authenticated human who can read and edit **any published**
   post (editorial oversight), but cannot publish, delete, or access drafts.
 - **moderator** - an authenticated human who can delete **any** comment.
-- **admin** - an authenticated human who administers users, API clients, and reads
-  the audit log.
+- **admin** - an authenticated human who administers users and API clients.
 - **API client** - a non-human machine principal that authenticates with client
   credentials and carries a role resolved from the database.
 
@@ -91,7 +90,6 @@ What an attacker would want, and the property at risk - Confidentiality, Integri
 | PostgreSQL credentials / Key Vault access | C, I, A - full data compromise |
 | Unpublished drafts (blog posts in `draft` state) | C - draft leaks before it is published |
 | User personal data (name, email) | C - privacy / GDPR |
-| Audit log | I - tamper to hide activity |
 
 ## 5. Authentication flows
 
@@ -124,7 +122,6 @@ Actions that require elevated authorization - the highest-value targets:
 - Deleting any comment (moderator).
 - User and role management, disabling accounts (admin).
 - API client create / rotate-secret / revoke (admin).
-- Reading the audit log (admin).
 - The token endpoint `POST /oauth/token` - it mints machine credentials.
 - Access to any unpublished draft - author-only confidentiality.
 

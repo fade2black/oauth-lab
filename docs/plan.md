@@ -21,37 +21,33 @@ used to list as undecided.
    moderator delete-any. ✅
 5. Add a default-deny authorization layer enforcing
    `<role, action, resource, scope>` per requirements AUTHZ-1 through AUTHZ-6
-   in `docs/security-requirements.md`. ✅ (the audit-log-writing half of
-   AUTHZ-6 is stubbed, pending step 7's `AuditLog` model)
+   in `docs/security-requirements.md`. ✅
 6. Add the `ApiClient` model, the `/oauth/token` client-credentials endpoint,
    and RS256 JSON Web Token issuance and verification per AUTHN-8 through
    AUTHN-11. ✅ (scoped to read-only `GET /api/posts`/`GET /api/posts/:id`,
    per the user's call to keep the API surface minimal and security-focused
    rather than building out a full CMS API)
-7. Add the `AuditLog` model and write an entry for every security-relevant
-   event per LOG-1 and LOG-2.
-8. Add admin views for user management, API-client management, and the
-   audit-log read view.
-9. Run the full test suite, confirm everything is green, and tag
+7. Add admin views for user management and API-client management.
+8. Run the full test suite, confirm everything is green, and tag
    `baseline-clean`.
 
 ## Stage B - basic end-to-end CI/CD and deployment
 
-10. Confirm the repository is on GitHub under the educational-provider
-    account and that the account has access to an Azure subscription.
-11. Write a simple GitHub Actions workflow: build the Docker image, push it
+9. Confirm the repository is on GitHub under the educational-provider
+   account and that the account has access to an Azure subscription.
+10. Write a simple GitHub Actions workflow: build the Docker image, push it
     to Azure Container Registry.
-12. Provision the minimal Azure resources (Azure Container Apps or Azure App
+11. Provision the minimal Azure resources (Azure Container Apps or Azure App
     Service for Containers, Azure Database for PostgreSQL, Azure Key Vault)
     under the educational-provider account.
-13. Wire secrets (the Entra client secret and the database credentials) from
+12. Wire secrets (the Entra client secret and the database credentials) from
     Azure Key Vault into the running container; confirm none are committed or
     baked into the image.
-14. Deploy and confirm login works end-to-end on the public Azure URL.
+13. Deploy and confirm login works end-to-end on the public Azure URL.
 
 ## Stage C - resume the course phases
 
-15. Return to Phase 3 (Manual Security Review) and proceed through Phase 4
+14. Return to Phase 3 (Manual Security Review) and proceed through Phase 4
     onward (Tool Selection, DevSecOps Pipeline, Security Gates, Hardening,
     Adversarial Validation, Findings Management, Developer Enablement,
     OWASP/CWE Mapping, Security Metrics), building the heavier pipeline and
@@ -90,8 +86,7 @@ for Stage B.
   authorization layer) is done: `app/services/authorization.rb` encodes the
   permission matrix as a static `<role, action, resource, scope>` grants
   table, with `ApplicationController#authorize!` checking it and rendering
-  `403` on denial (AUTHZ-6's response-code half; the audit-log-writing half
-  is a stubbed `log_authorization_failure`, pending step 7). Both
+  `403` on denial and writing the denial to the application log (AUTHZ-6). Both
   `PostsController` and `CommentsController` now call `authorize!` instead
   of their earlier ad-hoc ownership/role checks — this also *fixed* two real
   gaps: creating a post now actually requires the `author` role (previously
@@ -120,7 +115,7 @@ for Stage B.
   RS256-to-HS256 confusion attacks from AUTHN-10. Full suite: 88 runs, 276
   assertions, 0 failures (confirmed stable across repeated runs, after
   Entry #7's segfault fix); `bin/rubocop` and `bin/brakeman` both clean.
-  Steps 7-9 not started.
+  Steps 7-8 not started.
 - Stage B: not started.
 - Stage C: not started (Phases I and II are already done; see CLAUDE.md
   section 3).

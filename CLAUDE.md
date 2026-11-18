@@ -113,8 +113,7 @@ educational provider. The educational-provider account is used first.
   - `editor` reads and edits any published post, but cannot publish, delete, or
     access drafts.
   - `moderator` deletes any comment.
-  - `admin` manages users, API clients, and the audit log, and has no content
-    powers.
+  - `admin` manages users and API clients, and has no content powers.
   - Drafts are private to their author. Ownership is a `scope` of `own` or `any`,
     never a separate resource.
 - **Machine access:** API clients use the client-credentials grant; the app
