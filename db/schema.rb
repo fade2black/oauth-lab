@@ -10,9 +10,20 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_18_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_18_020000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "api_clients", force: :cascade do |t|
+    t.string "client_id", null: false
+    t.string "secret_digest", null: false
+    t.string "role", null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "secret_expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["client_id"], name: "index_api_clients_on_client_id", unique: true
+  end
 
   create_table "comments", force: :cascade do |t|
     t.text "body", null: false
