@@ -21,7 +21,8 @@ used to list as undecided.
    moderator delete-any. ✅
 5. Add a default-deny authorization layer enforcing
    `<role, action, resource, scope>` per requirements AUTHZ-1 through AUTHZ-6
-   in `docs/security-requirements.md`.
+   in `docs/security-requirements.md`. ✅ (the audit-log-writing half of
+   AUTHZ-6 is stubbed, pending step 7's `AuditLog` model)
 6. Add the `ApiClient` model, the `/oauth/token` client-credentials endpoint,
    and RS256 JSON Web Token issuance and verification per AUTHN-8 through
    AUTHN-11.
@@ -76,21 +77,30 @@ for Stage B.
   — rather than a separate `Draft` model, per CLAUDE.md section 6's framing of
   drafts as a scope, not a separate resource), `app/controllers/posts_controller.rb`,
   routes, views under `app/views/posts/`, and tests
-  (`test/models/post_test.rb`, `test/integration/posts_test.rb`). Ownership is
-  enforced by a direct `current_user == post.author` check in the controller,
-  not yet the formal `<role, action, resource, scope>` authorization layer —
-  that is still step 5. Step 4 (`Comment` model, reader-owned, with
-  create/edit/delete, plus moderator delete-any) is done:
-  `db/migrate/20261118010000_create_comments.rb`, `app/models/comment.rb`
-  (`belongs_to :user`, not `:author` — `author` is also an RBAC role name and
-  a comment's owner is a `reader`, so reusing that name would have been
-  misleading), `app/controllers/comments_controller.rb`, routes, views, and
-  tests (`test/models/comment_test.rb`, `test/integration/comments_test.rb`).
-  Unlike `Post`, the role checks here are enforced now, exactly per the
-  permission matrix (`create`/edit/own-delete require `role == "reader"`;
-  delete-any requires `role == "moderator"`), since the plan calls out
-  moderator delete-any by name for this step. The full suite (48 runs, 171
-  assertions) is green. Steps 5-9 not started.
+  (`test/models/post_test.rb`, `test/integration/posts_test.rb`). Step 4
+  (`Comment` model, reader-owned, with create/edit/delete, plus moderator
+  delete-any) is done: `db/migrate/20261118010000_create_comments.rb`,
+  `app/models/comment.rb` (`belongs_to :user`, not `:author` — `author` is
+  also an RBAC role name and a comment's owner is a `reader`, so reusing
+  that name would have been misleading), `app/controllers/comments_controller.rb`,
+  routes, views, and tests (`test/models/comment_test.rb`,
+  `test/integration/comments_test.rb`). Step 5 (the default-deny
+  authorization layer) is done: `app/services/authorization.rb` encodes the
+  permission matrix as a static `<role, action, resource, scope>` grants
+  table, with `ApplicationController#authorize!` checking it and rendering
+  `403` on denial (AUTHZ-6's response-code half; the audit-log-writing half
+  is a stubbed `log_authorization_failure`, pending step 7). Both
+  `PostsController` and `CommentsController` now call `authorize!` instead
+  of their earlier ad-hoc ownership/role checks — this also *fixed* two real
+  gaps: creating a post now actually requires the `author` role (previously
+  any logged-in user could), and `editor` can now write (not publish/delete)
+  any published post, per AUTHZ-3/AUTHZ-4. New tests cover the editor and
+  admin cases (AUTHZ-3, AUTHZ-4, AUTHZ-5) plus a unit-test suite against
+  `Authorization` itself (`test/services/authorization_test.rb`),
+  independent of any controller. The full suite (65 runs, 224 assertions)
+  is green, and `bin/rubocop` is clean across the whole repo (also fixed
+  several pre-existing style offenses from steps 1-4 along the way).
+  Steps 6-9 not started.
 - Stage B: not started.
 - Stage C: not started (Phases I and II are already done; see CLAUDE.md
   section 3).
