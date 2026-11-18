@@ -60,7 +60,4 @@ nav a { color: var(--accent); text-decoration: none; }
 form.inline { display: inline; margin-left: auto; }
 
 textarea { width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 10px; font: inherit; border: 1px solid var(--border); border-radius: 8px; }
-ul.notes { list-style: none; padding: 0; }
-ul.notes li { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
-ul.notes li p { flex: 1; margin: 0; white-space: pre-wrap; }
 .error { color: #c62828; }

@@ -1,0 +1,21 @@
+<h1>Edit user</h1>
+<p class="muted"><%= @user.name %> · <%= @user.email %></p>
+
+<%= form_with model: @user, url: admin_user_path(@user) do |form| %>
+  <% @user.errors.full_messages.each do |message| %>
+    <p class="error"><%= message %></p>
+  <% end %>
+  <fieldset class="field">
+    <legend>Roles</legend>
+    <%= form.collection_check_boxes :roles, User::ROLES, :itself, :itself do |box| %>
+      <label class="role-option"><%= box.check_box %> <%= box.text %></label>
+    <% end %>
+  </fieldset>
+  <div class="field inline">
+    <%= form.check_box :active %>
+    <%= form.label :active, "Account active" %>
+  </div>
+  <%= form.submit "Save" %>
+<% end %>
+
+<p><%= link_to "Back to users", admin_users_path %></p>

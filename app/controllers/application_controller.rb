@@ -2,13 +2,13 @@ class ApplicationController < ActionController::Base
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
 
-  helper_method :current_user
+  helper_method :current_user, :can?
 
   private
 
   # The logged-in user (oid, tid, name, email), or nil.
   def current_user
-    @current_user ||= User.find_by(id: session[:user_id])
+    @current_user ||= User.find_by(id: session[:user_id], active: true)
   end
 
   # For pages that need a login.
@@ -20,14 +20,22 @@ class ApplicationController < ActionController::Base
   # Denies with 403 (AUTHZ-6) rather than a redirect, so a denial is visibly
   # distinct from "page doesn't exist" or "please log in".
   def authorize!(action, resource, owner: false)
-    role = current_user&.role&.to_sym || :anonymous
-    return if Authorization.allowed?(role: role, action: action, resource: resource, owner: owner)
+    return if can?(action, resource, owner: owner)
 
     log_authorization_failure(action, resource)
-    head :forbidden
+    render "shared/forbidden", status: :forbidden
+  end
+
+  # Same check as authorize!, without denying; views use it to hide controls.
+  def can?(action, resource, owner: false)
+    Authorization.allowed_any?(roles: current_roles, action: action, resource: resource, owner: owner)
+  end
+
+  def current_roles
+    current_user ? current_user.roles : [ "anonymous" ]
   end
 
   def log_authorization_failure(action, resource)
-    Rails.logger.warn("authorization denied: role=#{current_user&.role || 'anonymous'} action=#{action} resource=#{resource}")
+    Rails.logger.warn("authorization denied: roles=#{current_roles.join(',')} action=#{action} resource=#{resource}")
   end
 end

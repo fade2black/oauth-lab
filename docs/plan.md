@@ -27,7 +27,8 @@ used to list as undecided.
    AUTHN-11. ✅ (scoped to read-only `GET /api/posts`/`GET /api/posts/:id`,
    per the user's call to keep the API surface minimal and security-focused
    rather than building out a full CMS API)
-7. Add admin views for user management and API-client management.
+7. Add admin views for user management and API-client management. ✅
+   (users may now hold several roles)
 8. Run the full test suite, confirm everything is green, and tag
    `baseline-clean`.
 
@@ -115,7 +116,18 @@ for Stage B.
   RS256-to-HS256 confusion attacks from AUTHN-10. Full suite: 88 runs, 276
   assertions, 0 failures (confirmed stable across repeated runs, after
   Entry #7's segfault fix); `bin/rubocop` and `bin/brakeman` both clean.
-  Steps 7-8 not started.
+  Step 7 (admin views) is done, together with a change to the role model:
+  a user now holds one or more roles (`users.roles`, a PostgreSQL string
+  array; permissions are the union of their roles' grants), so an admin who
+  should moderate is also given `moderator`. Admins can list users, set
+  their roles, and disable or enable accounts (a disabled user can't log in
+  and an existing session ends on the next request); an admin can't change
+  their own roles or status. Admins can list, create, rotate, and revoke API
+  clients; a new or rotated secret is rendered once with `Cache-Control:
+  no-store`. Views now ask the same `Authorization` table (`can?`) before
+  showing a control, and a denial renders a readable 403 page. Full suite:
+  110 runs, 367 assertions, 0 failures; `bin/rubocop` and `bin/brakeman`
+  clean. Step 8 (tag `baseline-clean`) not started.
 - Stage B: not started.
 - Stage C: not started (Phases I and II are already done; see CLAUDE.md
   section 3).

@@ -107,13 +107,16 @@ educational provider. The educational-provider account is used first.
   `<role, action, resource, scope>`, default-deny. The full matrix is in
   `docs/security-requirements.md`. Summary:
   - Roles: anonymous, reader, author, editor, moderator, admin.
+  - A user holds one or more roles and may do whatever any of their roles
+    allows (the union of their grants). An API client holds exactly one role.
   - `anonymous` is read-only (reads published posts, cannot comment).
   - `reader` manages their own comments.
   - `author` creates, edits, deletes, and publishes their own posts and drafts.
   - `editor` reads and edits any published post, but cannot publish, delete, or
     access drafts.
   - `moderator` deletes any comment.
-  - `admin` manages users and API clients, and has no content powers.
+  - `admin` manages users and API clients, and has no content powers of its
+    own; an admin who should moderate also holds the `moderator` role.
   - Drafts are private to their author. Ownership is a `scope` of `own` or `any`,
     never a separate resource.
 - **Machine access:** API clients use the client-credentials grant; the app

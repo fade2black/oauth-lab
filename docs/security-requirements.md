@@ -15,6 +15,13 @@ Monitoring, Dependency management, Deployment.
 A permission is the tuple `<role, action, resource, scope>`. Authorization is
 **default-deny**: an action proceeds only if a matching grant exists.
 
+A user holds **one or more roles** and is allowed an action if *any* of their
+roles has a matching grant, so their permissions are the union of their roles'
+grants. Combining roles never creates a permission that none of the roles holds.
+For example, an admin who should also moderate is given both `admin` and
+`moderator`. A new user starts with `reader` only. An API client holds exactly
+one role.
+
 ### Permission matrix
 
 The permission matrix is the complete list of who may do what.
@@ -42,6 +49,7 @@ Scope column: `own` = only when the principal is the owner/author of the item;
 | moderator | delete | comment | any | delete any comment |
 | admin | read | user | any | view users and their roles |
 | admin | write | user | any | assign roles, disable/enable accounts |
+| admin | read | client | any | view API clients |
 | admin | create | client | any | create an API client |
 | admin | write | client | any | rotate an API client secret |
 | admin | delete | client | any | revoke an API client |
@@ -60,9 +68,9 @@ Scope column: `own` = only when the principal is the owner/author of the item;
   draft. Verified by test.
 - **AUTHZ-4 (publish ownership).** Only the owning author may publish their post;
   editor may edit but may not publish or delete. Verified by test.
-- **AUTHZ-5 (admin scope).** The admin role grants only user and client
-  management and carries no content authorship or moderation rights.
-  Verified by test.
+- **AUTHZ-5 (admin scope).** The admin role by itself grants only user and
+  client management and carries no content authorship or moderation rights; an
+  admin moderates only if they also hold the `moderator` role. Verified by test.
 - **AUTHZ-6 (fail closed and logged).** An authorization failure returns HTTP 403
   and is written to the application log with the role, action, and resource.
 

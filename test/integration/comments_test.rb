@@ -4,7 +4,7 @@ class CommentsTest < ActionDispatch::IntegrationTest
   include FakeEntra
 
   def published_post
-    author = User.create!(oid: "author-#{SecureRandom.hex(4)}", tid: tenant_id, role: "author")
+    author = User.create!(oid: "author-#{SecureRandom.hex(4)}", tid: tenant_id, roles: [ "author" ])
     Post.create!(title: "A post", body: "body", author: author, status: "published")
   end
 
@@ -26,7 +26,7 @@ class CommentsTest < ActionDispatch::IntegrationTest
   end
 
   test "a non-reader role cannot comment" do
-    User.create!(oid: "bob", tid: tenant_id, role: "author") # pre-existing role survives login
+    User.create!(oid: "bob", tid: tenant_id, roles: [ "author" ]) # pre-existing role survives login
     log_in_as("bob")
     post_record = published_post
 
@@ -37,8 +37,8 @@ class CommentsTest < ActionDispatch::IntegrationTest
   end
 
   test "an admin has no comment rights (AUTHZ-5)" do
-    User.create!(oid: "zara", tid: tenant_id, role: "admin")
-    bob = User.create!(oid: "bob", tid: tenant_id, role: "reader")
+    User.create!(oid: "zara", tid: tenant_id, roles: [ "admin" ])
+    bob = User.create!(oid: "bob", tid: tenant_id, roles: [ "reader" ])
     post_record = published_post
     bobs_comment = post_record.comments.create!(body: "bob's comment", user: bob)
 
@@ -65,7 +65,7 @@ class CommentsTest < ActionDispatch::IntegrationTest
   end
 
   test "a reader cannot edit another reader's comment (IDOR)" do
-    bob = User.create!(oid: "bob", tid: tenant_id, role: "reader")
+    bob = User.create!(oid: "bob", tid: tenant_id, roles: [ "reader" ])
     post_record = published_post
     bobs_comment = post_record.comments.create!(body: "bob's comment", user: bob)
 
@@ -89,7 +89,7 @@ class CommentsTest < ActionDispatch::IntegrationTest
   end
 
   test "a reader cannot delete another reader's comment (IDOR)" do
-    bob = User.create!(oid: "bob", tid: tenant_id, role: "reader")
+    bob = User.create!(oid: "bob", tid: tenant_id, roles: [ "reader" ])
     post_record = published_post
     bobs_comment = post_record.comments.create!(body: "bob's comment", user: bob)
 
@@ -101,8 +101,8 @@ class CommentsTest < ActionDispatch::IntegrationTest
   end
 
   test "a moderator can delete any comment" do
-    User.create!(oid: "mod", tid: tenant_id, role: "moderator")
-    bob = User.create!(oid: "bob", tid: tenant_id, role: "reader")
+    User.create!(oid: "mod", tid: tenant_id, roles: [ "moderator" ])
+    bob = User.create!(oid: "bob", tid: tenant_id, roles: [ "reader" ])
     post_record = published_post
     bobs_comment = post_record.comments.create!(body: "bob's comment", user: bob)
 

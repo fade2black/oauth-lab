@@ -1,0 +1,30 @@
+<h1>Users</h1>
+
+<table>
+  <thead>
+    <tr><th>Name</th><th>Email</th><th>Roles</th><th>Status</th><th></th></tr>
+  </thead>
+  <tbody>
+    <% @users.each do |user| %>
+      <tr>
+        <td><%= user.name %></td>
+        <td><%= user.email %></td>
+        <td><span class="role"><%= user.roles.join(", ") %></span></td>
+        <td>
+          <% if user.active %>
+            <span class="pill pill-on">active</span>
+          <% else %>
+            <span class="pill pill-off">disabled</span>
+          <% end %>
+        </td>
+        <td>
+          <% if user == current_user %>
+            <span class="muted">you</span>
+          <% else %>
+            <%= link_to "Edit", edit_admin_user_path(user) %>
+          <% end %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

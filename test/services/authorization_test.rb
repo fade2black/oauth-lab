@@ -61,6 +61,7 @@ class AuthorizationTest < ActiveSupport::TestCase
   test "an admin manages users and clients, with no ownership gating" do
     assert Authorization.allowed?(role: :admin, action: :read, resource: :user, owner: false)
     assert Authorization.allowed?(role: :admin, action: :write, resource: :user, owner: false)
+    assert Authorization.allowed?(role: :admin, action: :read, resource: :client, owner: false)
     assert Authorization.allowed?(role: :admin, action: :create, resource: :client, owner: false)
     assert Authorization.allowed?(role: :admin, action: :write, resource: :client, owner: false)
     assert Authorization.allowed?(role: :admin, action: :delete, resource: :client, owner: false)
@@ -78,5 +79,19 @@ class AuthorizationTest < ActiveSupport::TestCase
     assert_not Authorization.allowed?(role: :reader, action: :write, resource: :post, owner: true)
     assert_not Authorization.allowed?(role: :reader, action: :delete, resource: :user, owner: false)
     assert_not Authorization.allowed?(role: :anonymous, action: :write, resource: :comment, owner: true)
+  end
+
+  test "a user holding several roles gets the union of their grants" do
+    assert Authorization.allowed_any?(roles: %w[admin moderator], action: :delete, resource: :comment, owner: false)
+    assert_not Authorization.allowed_any?(roles: %w[admin], action: :delete, resource: :comment, owner: false)
+    assert Authorization.allowed_any?(roles: %w[reader author], action: :create, resource: :comment)
+    assert Authorization.allowed_any?(roles: %w[reader author], action: :create, resource: :draft)
+    assert Authorization.allowed_any?(roles: %w[anonymous], action: :read, resource: :post)
+  end
+
+  test "combining roles never grants what none of them grants" do
+    assert_not Authorization.allowed_any?(roles: %w[reader moderator], action: :write, resource: :post, owner: false)
+    assert_not Authorization.allowed_any?(roles: %w[author editor], action: :read, resource: :draft, owner: false)
+    assert_not Authorization.allowed_any?(roles: [], action: :read, resource: :user)
   end
 end

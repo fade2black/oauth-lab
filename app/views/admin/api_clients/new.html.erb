@@ -1,0 +1,11 @@
+<h1>New API client</h1>
+
+<%= form_with model: ApiClient.new, url: admin_api_clients_path do |form| %>
+  <div class="field">
+    <%= form.label :role %>
+    <%= form.select :role, User::ROLES %>
+  </div>
+  <%= form.submit "Create client" %>
+<% end %>
+
+<p><%= link_to "Back to API clients", admin_api_clients_path %></p>

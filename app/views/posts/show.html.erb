@@ -1,30 +1,36 @@
+<% resource = @post.status == "draft" ? :draft : :post %>
+<% owns_post = current_user.present? && current_user == @post.author %>
+
 <h1><%= @post.title %></h1>
 <p><small>by <%= @post.author.name %> · <%= @post.status %></small></p>
 <div><%= simple_format(@post.body) %></div>
 
-<% if current_user == @post.author %>
+<% if can?(:write, resource, owner: owns_post) %>
   <%= link_to "Edit", edit_post_path(@post) %>
-  <% if @post.status == "draft" %>
-    <%= button_to "Publish", publish_post_path(@post), method: :patch %>
-  <% end %>
+<% end %>
+<% if @post.status == "draft" && can?(:publish, :draft, owner: owns_post) %>
+  <%= button_to "Publish", publish_post_path(@post), method: :patch %>
+<% end %>
+<% if can?(:delete, resource, owner: owns_post) %>
   <%= button_to "Delete", post_path(@post), method: :delete %>
 <% end %>
 
 <h2>Comments</h2>
 <% @post.comments.order(created_at: :asc).each do |comment| %>
+  <% owns_comment = current_user.present? && current_user == comment.user %>
   <div class="comment">
     <p><%= comment.body %></p>
     <small>by <%= comment.user.name %></small>
-    <% if current_user == comment.user && current_user.role == "reader" %>
+    <% if can?(:write, :comment, owner: owns_comment) %>
       <%= link_to "Edit", edit_comment_path(comment) %>
     <% end %>
-    <% if (current_user == comment.user && current_user&.role == "reader") || current_user&.role == "moderator" %>
+    <% if can?(:delete, :comment, owner: owns_comment) %>
       <%= button_to "Delete", comment_path(comment), method: :delete %>
     <% end %>
   </div>
 <% end %>
 
-<% if current_user&.role == "reader" %>
+<% if can?(:create, :comment) %>
   <%= form_with model: Comment.new, url: post_comments_path(@post) do |form| %>
     <%= form.text_area :body, rows: 3, placeholder: "Write a comment…" %>
     <%= form.submit "Post comment" %>
