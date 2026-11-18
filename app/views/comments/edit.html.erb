@@ -1,0 +1,8 @@
+<h1>Edit comment</h1>
+<%= form_with model: @comment do |form| %>
+  <% @comment.errors.full_messages.each do |message| %>
+    <p class="error"><%= message %></p>
+  <% end %>
+  <%= form.text_area :body, rows: 3 %>
+  <%= form.submit %>
+<% end %>
