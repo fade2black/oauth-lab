@@ -18,10 +18,17 @@ class Authorization
     { role: :moderator, action: :delete,  resource: :comment,   scope: :any },
     { role: :admin,     action: :read,    resource: :user,      scope: :any },
     { role: :admin,     action: :write,   resource: :user,      scope: :any },
+    { role: :admin,     action: :read,    resource: :client,    scope: :any },
     { role: :admin,     action: :create,  resource: :client,    scope: :any },
     { role: :admin,     action: :write,   resource: :client,    scope: :any },
     { role: :admin,     action: :delete,  resource: :client,    scope: :any }
   ].freeze
+
+  # A user may hold several roles: the request is allowed if any one of them
+  # has a matching grant (the union of their grants).
+  def self.allowed_any?(roles:, action:, resource:, owner: false)
+    roles.any? { |role| allowed?(role: role.to_sym, action:, resource:, owner:) }
+  end
 
   def self.allowed?(role:, action:, resource:, owner: false)
     GRANTS.any? do |grant|

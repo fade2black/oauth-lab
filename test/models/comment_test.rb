@@ -2,12 +2,12 @@ require "test_helper"
 
 class CommentTest < ActiveSupport::TestCase
   def valid_post
-    author = User.create!(oid: "author-1", tid: "tenant-1", role: "author")
+    author = User.create!(oid: "author-1", tid: "tenant-1", roles: [ "author" ])
     Post.create!(title: "t", body: "b", author: author, status: "published")
   end
 
   def valid_user
-    User.create!(oid: "reader-1", tid: "tenant-1", role: "reader")
+    User.create!(oid: "reader-1", tid: "tenant-1", roles: [ "reader" ])
   end
 
   test "body is required" do

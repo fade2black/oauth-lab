@@ -2,6 +2,7 @@ class ApiClient < ApplicationRecord
   validates :client_id, presence: true, uniqueness: true
   validates :secret_digest, presence: true
   validates :role, presence: true, inclusion: { in: User::ROLES }
+  SECRET_LIFETIME = 90.days
 
   scope :active, -> { where(active: true) }
 
@@ -15,7 +16,7 @@ class ApiClient < ApplicationRecord
         role:,
         client_id: SecureRandom.hex(16),
         secret_digest: digest(secret),
-        secret_expires_at: 90.days.from_now
+        secret_expires_at: SECRET_LIFETIME.from_now
       )
       [ client, secret ]
     end
@@ -33,5 +34,15 @@ class ApiClient < ApplicationRecord
     def digest(secret)
       Digest::SHA256.hexdigest(secret)
     end
+  end
+
+  def rotate_secret!
+    secret = SecureRandom.hex(32)
+    update!(secret_digest: self.class.digest(secret), secret_expires_at: SECRET_LIFETIME.from_now)
+    secret
+  end
+
+  def revoke!
+    update!(active: false)
   end
 end

@@ -1,0 +1,6 @@
+<h1>Not allowed</h1>
+<p>You don't have permission to do that.</p>
+<% if current_user %>
+  <p class="muted">Your roles: <strong><%= current_user.roles.join(", ") %></strong>.</p>
+<% end %>
+<p><%= link_to "Back to posts", posts_path %></p>

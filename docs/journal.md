@@ -342,3 +342,56 @@ step adds more DB connections under the parallel-fork path Entry #7 fixed.
 `bin/rubocop`: clean on all 60 files (fixed a few more missing-newline/
 array-bracket offenses introduced this step). `bin/brakeman`: 0 security
 warnings across 9 controllers, 5 models, 9 templates.
+
+## Entry #9 - 18 Nov, 2026 - Admin pages, and users with several roles
+
+**Decision: one or more roles per user.** Building the admin pages showed a
+practical problem with one role per user: an admin who should also moderate
+comments had no way to do it. Two fixes were possible: give the `admin` role
+moderation rights, or let a user hold several roles. We chose several roles.
+The `admin` role stays administration-only (AUTHZ-5 is unchanged in
+substance), and an admin who should moderate is given `moderator` as well.
+Permissions are the union of the user's roles' grants. Combining roles never
+creates a permission that none of the roles holds, which the unit tests
+check. API clients keep exactly one role, since machine clients don't need
+more.
+
+**What changed.**
+- `users.role` (string) became `users.roles` (PostgreSQL string array,
+  default `["reader"]`). The migration copies each existing role into a
+  one-item list and is reversible; rolling it back and applying it again was
+  checked against real data.
+- `Authorization.allowed_any?(roles:, ...)` asks the unchanged per-role
+  `allowed?` once per role. `ApplicationController#can?` wraps it and is
+  shared by `authorize!` and the views, so a button is only shown to
+  someone the controller would let through. The views had been checking
+  role strings directly (`role == "reader"`); they now use `can?`.
+- `users.active`: an admin can disable an account. A disabled user is
+  refused at login, and `current_user` only loads active users, so an
+  existing session ends on the next request without any session cleanup.
+- `Admin::UsersController` lists users and edits roles (check boxes) and
+  status; an admin can't change their own roles or status, so the last admin
+  can't lock everyone out. `Admin::ApiClientsController` lists, creates,
+  rotates (`ApiClient#rotate_secret!`), and revokes (`ApiClient#revoke!`,
+  a soft delete) clients. A new or rotated secret is rendered once in the
+  response, never put in the flash, session, or URL, and sent with
+  `Cache-Control: no-store`.
+- Added `admin | read | client | any` to the matrix: the matrix let an admin
+  create, rotate, and revoke clients but not list them, so under default-deny
+  the client list was unreachable.
+- A denial now renders a readable 403 page ("You don't have permission to do
+  that.", plus the user's roles) instead of an empty body, which browsers
+  showed as their own generic error. The status is still 403 (AUTHZ-6).
+- Admin pages use a separate dark theme (`admin.css`) with system fonts only,
+  so the Content Security Policy stays at `'self'` for styles and fonts.
+
+**Found while testing by hand.** Logged in as an admin, "New post" returned
+an empty 403. That was correct under AUTHZ-5 (admins have no authorship),
+but the app offered a link the user couldn't use and gave no explanation;
+both are fixed above.
+
+**Verification.** New tests cover multi-role unions, admin user and client
+management, the self-protection guard, a moderator trying to grant
+themselves admin (403), disabled-user lockout, and a revoked client's
+existing token being rejected. Full suite: 110 runs, 367 assertions, 0
+failures. `bin/rubocop` clean on 67 files; `bin/brakeman` 0 warnings.

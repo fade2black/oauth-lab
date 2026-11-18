@@ -10,7 +10,7 @@ class ApiPostsTest < ActionDispatch::IntegrationTest
   end
 
   def published_post
-    author = User.create!(oid: "author-#{SecureRandom.hex(4)}", tid: "tenant-1", role: "author")
+    author = User.create!(oid: "author-#{SecureRandom.hex(4)}", tid: "tenant-1", roles: [ "author" ])
     Post.create!(title: "A post", body: "body", author: author, status: "published")
   end
 
@@ -39,7 +39,7 @@ class ApiPostsTest < ActionDispatch::IntegrationTest
 
   test "a valid token reads a single published post with its comments" do
     post_record = published_post
-    commenter = User.create!(oid: "commenter-#{SecureRandom.hex(4)}", tid: "tenant-1", role: "reader")
+    commenter = User.create!(oid: "commenter-#{SecureRandom.hex(4)}", tid: "tenant-1", roles: [ "reader" ])
     comment = post_record.comments.create!(body: "nice!", user: commenter)
 
     token = bearer_token_for
@@ -53,7 +53,7 @@ class ApiPostsTest < ActionDispatch::IntegrationTest
   end
 
   test "a draft post is never reachable via the API, even with a valid token" do
-    author = User.create!(oid: "bob-#{SecureRandom.hex(4)}", tid: "tenant-1", role: "author")
+    author = User.create!(oid: "bob-#{SecureRandom.hex(4)}", tid: "tenant-1", roles: [ "author" ])
     draft = Post.create!(title: "Secret draft", body: "shh", author: author, status: "draft")
 
     token = bearer_token_for
@@ -71,6 +71,17 @@ class ApiPostsTest < ActionDispatch::IntegrationTest
     )
 
     get api_posts_path, headers: { "Authorization" => "Bearer #{expired_token}" }
+    assert_response :unauthorized
+  end
+
+  test "a token held by a client that is later revoked stops working" do
+    client, secret = ApiClient.issue!(role: "reader")
+    post oauth_token_path, params: { client_id: client.client_id, client_secret: secret }
+    token = JSON.parse(response.body)["access_token"]
+
+    client.revoke!
+
+    get api_posts_path, headers: { "Authorization" => "Bearer #{token}" }
     assert_response :unauthorized
   end
 end

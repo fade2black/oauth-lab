@@ -26,4 +26,14 @@ Rails.application.routes.draw do
   namespace :api do
     resources :posts, only: %i[index show]
   end
+
+  namespace :admin do
+    resources :users, only: %i[index edit update]
+    resources :api_clients, only: %i[index new create] do
+      member do
+        patch :rotate
+        patch :revoke
+      end
+    end
+  end
 end

@@ -44,7 +44,9 @@ identity), **data plane** (PostgreSQL and Key Vault - most trusted, never expose
 to the internet). Every arrow that crosses into APP or DATA is an attack surface.
 
 ## 2. Principals
-Who interacts with the application and what identity each one carries.
+Who interacts with the application and what identity each one carries. An
+authenticated human holds one or more of the roles below and may do whatever
+any of them allows; an API client holds exactly one role.
 
 - **anonymous** - a visitor who is **not logged in**: any unauthenticated request
   coming from the public internet. The application knows no identity for them (no

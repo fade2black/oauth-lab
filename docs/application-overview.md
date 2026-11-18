@@ -73,13 +73,17 @@ authority for authorization (RBAC) and for machine identity (API tokens).
   Service, Azure Database for PostgreSQL, Key Vault (managed infrastructure).
 
 ## 6. User types (principals)
-- **Anonymous** - reads published posts; may be allowed to comment per policy.
-- **Reader** - authenticated; create/edit/delete own comments.
-- **Editor** - create/edit posts, manage drafts, publish, and add featured images.
-- **Moderator** - reader rights plus delete any comment.
-- **Admin** - manage users and roles, disable accounts, manage API clients.
+An authenticated user holds one or more of these roles and may do whatever any
+of them allows. A new user starts as a reader.
+- **Anonymous** - not logged in; reads published posts only.
+- **Reader** - creates, edits, and deletes their own comments.
+- **Author** - creates, edits, deletes, and publishes their own posts and drafts.
+- **Editor** - edits any published post; cannot publish, delete, or see drafts.
+- **Moderator** - deletes any comment.
+- **Admin** - manages users (roles, enable/disable) and API clients; no content
+  rights unless also given another role, such as moderator.
 - **API client** - non-human machine principal authenticating via client
-  credentials; carries a role resolved from the database per request.
+  credentials; holds exactly one role, resolved from the database per request.
 
 ## 7. Authentication methods
 - **Humans:** OpenID Connect against Entra ID - authorization code flow with
