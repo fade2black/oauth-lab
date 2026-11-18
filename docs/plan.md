@@ -25,7 +25,9 @@ used to list as undecided.
    AUTHZ-6 is stubbed, pending step 7's `AuditLog` model)
 6. Add the `ApiClient` model, the `/oauth/token` client-credentials endpoint,
    and RS256 JSON Web Token issuance and verification per AUTHN-8 through
-   AUTHN-11.
+   AUTHN-11. ✅ (scoped to read-only `GET /api/posts`/`GET /api/posts/:id`,
+   per the user's call to keep the API surface minimal and security-focused
+   rather than building out a full CMS API)
 7. Add the `AuditLog` model and write an entry for every security-relevant
    event per LOG-1 and LOG-2.
 8. Add admin views for user management, API-client management, and the
@@ -99,8 +101,26 @@ for Stage B.
   `Authorization` itself (`test/services/authorization_test.rb`),
   independent of any controller. The full suite (65 runs, 224 assertions)
   is green, and `bin/rubocop` is clean across the whole repo (also fixed
-  several pre-existing style offenses from steps 1-4 along the way).
-  Steps 6-9 not started.
+  several pre-existing style offenses from steps 1-4 along the way). Step 6
+  (`ApiClient`, `/oauth/token`, RS256 issuance/verification) is done, scoped
+  to read-only API access (`GET /api/posts`, `GET /api/posts/:id`) rather
+  than a full CMS API: `app/models/api_client.rb` (SHA-256 hashed secrets,
+  constant-time compare, expiry, revocation via `active`); `app/services/
+  api_token.rb` + `api_token/issuer.rb` + `api_token/verifier.rb` (a
+  completely separate RS256 keypair/issuer/audience from Entra's — nothing
+  shared); `OauthTokensController` (`POST /oauth/token`, rate-limited via
+  Rails 8's built-in `rate_limit`, <=10/min per client id + source IP,
+  AUTHN-11) and `Api::BaseController`/`Api::PostsController` (Bearer-JWT
+  authenticated, reusing `Authorization::GRANTS` from step 5 so a draft is
+  unreachable via the API regardless of client role, since a machine client
+  can never satisfy `owner: true`). Both machine-facing controllers inherit
+  `ActionController::API`, not `ApplicationController`, since the latter's
+  `allow_browser` check and session/CSRF plumbing don't apply to a
+  stateless JSON API. Tests at every layer, including the `alg:none` and
+  RS256-to-HS256 confusion attacks from AUTHN-10. Full suite: 88 runs, 276
+  assertions, 0 failures (confirmed stable across repeated runs, after
+  Entry #7's segfault fix); `bin/rubocop` and `bin/brakeman` both clean.
+  Steps 7-9 not started.
 - Stage B: not started.
 - Stage C: not started (Phases I and II are already done; see CLAUDE.md
   section 3).

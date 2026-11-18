@@ -1,0 +1,37 @@
+class ApiClient < ApplicationRecord
+  validates :client_id, presence: true, uniqueness: true
+  validates :secret_digest, presence: true
+  validates :role, presence: true, inclusion: { in: User::ROLES }
+
+  scope :active, -> { where(active: true) }
+
+  class << self
+    # Admin-only provisioning (AUTHZ matrix: admin create client). Stores only
+    # the secret's hash; the plaintext is returned here and nowhere else (SEC-3).
+
+    def issue!(role:)
+      secret = SecureRandom.hex(32)
+      client = create!(
+        role:,
+        client_id: SecureRandom.hex(16),
+        secret_digest: digest(secret),
+        secret_expires_at: 90.days.from_now
+      )
+      [ client, secret ]
+    end
+
+    # Constant-time secret check; rejects inactive or expired clients (SEC-3, SEC-6).
+    def authenticate(client_id:, client_secret:)
+      client = active.find_by(client_id: client_id)
+      return nil unless client
+      return nil if client.secret_expires_at.past?
+      return nil unless ActiveSupport::SecurityUtils.secure_compare(digest(client_secret), client.secret_digest)
+
+      client
+    end
+
+    def digest(secret)
+      Digest::SHA256.hexdigest(secret)
+    end
+  end
+end

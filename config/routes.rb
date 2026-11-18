@@ -20,4 +20,10 @@ Rails.application.routes.draw do
   end
 
   resources :comments, only: %i[edit update destroy]
+
+  post "oauth/token", to: "oauth_tokens#create"
+
+  namespace :api do
+    resources :posts, only: %i[index show]
+  end
 end
