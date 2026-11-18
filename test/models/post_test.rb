@@ -28,7 +28,7 @@ class PostTest < ActiveSupport::TestCase
     draft = Post.create!(title: "d", body: "b", author: author, status: "draft")
     published = Post.create!(title: "p", body: "b", author: author, status: "published")
 
-    assert_equal [draft], Post.draft.to_a
-    assert_equal [published], Post.published.to_a
+    assert_equal [ draft ], Post.draft.to_a
+    assert_equal [ published ], Post.published.to_a
   end
 end

@@ -2,11 +2,11 @@ class CommentsController < ApplicationController
   before_action :require_login
   before_action :set_post, only: %i[create]
   before_action :set_comment, only: %i[edit update destroy]
-  before_action :require_reader, only: %i[create]
-  before_action :require_own_comment, only: %i[edit update]
-  before_action :require_own_comment_or_moderator, only: %i[destroy]
 
   def create
+    authorize! :create, :comment
+    return if performed?
+
     @comment = @post.comments.new(comment_params)
     @comment.user = current_user
     if @comment.save
@@ -16,9 +16,14 @@ class CommentsController < ApplicationController
     end
   end
 
-  def edit; end
+  def edit
+    authorize! :write, :comment, owner: owns_comment?
+  end
 
   def update
+    authorize! :write, :comment, owner: owns_comment?
+    return if performed?
+
     if @comment.update(comment_params)
       redirect_to @comment.post
     else
@@ -27,6 +32,9 @@ class CommentsController < ApplicationController
   end
 
   def destroy
+    authorize! :delete, :comment, owner: owns_comment?
+    return if performed?
+
     post = @comment.post
     @comment.destroy
     redirect_to post, status: :see_other
@@ -42,25 +50,12 @@ class CommentsController < ApplicationController
     @comment = Comment.find(params[:id])
   end
 
-  def require_reader
-    redirect_to posts_path, status: :see_other unless current_user.role == "reader"
-  end
-
-  def require_own_comment
-    return if current_user.role == "reader" && @comment.user == current_user
-
-    redirect_to @comment.post, status: :see_other
-  end
-
-  def require_own_comment_or_moderator
-    return if (current_user.role == "reader" && @comment.user == current_user) || current_user.role == "moderator"
-
-    redirect_to @comment.post, status: :see_other
+  def owns_comment?
+    @comment.user == current_user
   end
 
   # Body only; user and post are never taken from the form.
   def comment_params
-    params.expect(comment: [:body])
+    params.expect(comment: [ :body ])
   end
 end
-

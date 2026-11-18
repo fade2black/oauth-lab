@@ -180,3 +180,93 @@ either side of the association.
 the role gate on `create` (a `reader` can comment, an `author` cannot), the
 IDOR checks on edit and delete, and the moderator delete-any case. Full
 suite: 48 runs, 171 assertions, 0 failures.
+
+## Entry #6 - 18 Nov, 2026 - Default-deny authorization layer (AUTHZ-1 to AUTHZ-6)
+
+**Decision.** Stage A step 5. Until now, `PostsController` and
+`CommentsController` each enforced permissions with their own ad-hoc,
+parallel checks (`require_author`, `require_reader`, `require_own_comment`,
+...) — workable for a placeholder, but exactly the kind of duplicated,
+hand-rolled logic AUTHZ-1 (default deny, enforced server-side at every
+entry point) is meant to replace with one source of truth. Built a single
+`Authorization` class encoding the permission matrix from
+`docs/security-requirements.md` as a static grants table, and a shared
+`authorize!` helper in `ApplicationController` that every controller calls
+instead of writing its own check.
+
+**Two deliberate deviations from the matrix's literal text**, both
+sign-posted to the user and confirmed before writing code:
+1. The matrix's prose baseline ("anyone, including anonymous visitors, can
+   read published posts") isn't a table row, so it's encoded as an explicit
+   grant (`role: :any, read, post, any`).
+2. `{ role: :author, read, draft, own }` is **not** a row in the matrix —
+   added because AUTHZ-3 requires an author to be able to read their own
+   draft, and the matrix only lists `create`/`write`/`delete`/`publish` for
+   own-draft, never `read`, which would make editing an unreadable draft
+   impossible. Treated as an omission, not a real restriction.
+
+**What changed.**
+- `app/services/authorization.rb` (new): `Authorization::GRANTS`, one entry
+  per matrix row (plus the two additions above), and
+  `Authorization.allowed?(role:, action:, resource:, owner:)`. `create`
+  actions use `scope: :any` regardless of the matrix's `own`/`-` notation,
+  since there's no existing record to own yet — the controller sets the
+  owner to `current_user` by construction.
+- `app/controllers/application_controller.rb`: `authorize!(action, resource,
+  owner:)` looks up `current_user&.role&.to_sym || :anonymous`, checks it
+  against `Authorization`, and **renders `403` on denial** — not a redirect,
+  per AUTHZ-6. The audit-log-writing half of AUTHZ-6 is a stubbed
+  `log_authorization_failure` (currently just `Rails.logger.warn`), with a
+  `TODO` to wire it into the real `AuditLog` model once step 7 builds it.
+- `app/controllers/posts_controller.rb` and `app/controllers/comments_controller.rb`
+  rewired to call `authorize!` instead of their bespoke checks. For
+  `Post`, the resource name passed is `:draft` or `:post` depending on the
+  record's `status`, so the matrix's two distinct resources map onto the
+  one `Post` model's `status` column. This rewiring **fixed two real gaps**
+  that had been deferred since steps 3 and 4: creating a post now actually
+  requires the `author` role (previously any logged-in user could create
+  one), and `editor` can now write — never publish or delete — any
+  published post (AUTHZ-3/AUTHZ-4), which `require_author` had blocked
+  outright. `CommentsController`'s rewiring changed no decisions, only the
+  denial response (403 instead of a redirect).
+
+**Verification.** Every existing test asserting a redirect on denial now
+asserts `403`. New tests: `editor` writing any published post but never a
+draft and never publishing/deleting it (AUTHZ-3, AUTHZ-4); `admin` having
+no content rights over posts or comments (AUTHZ-5); a non-`author` denied
+at `create`. `test/services/authorization_test.rb` (new) unit-tests
+`Authorization` directly, independent of any controller, covering every
+grant row plus several default-deny combinations. Full suite: 65 runs, 224
+assertions, 0 failures. Also ran `bin/rubocop -A` across the whole repo,
+fixing several small pre-existing style offenses left over from steps 1-4
+(missing final newlines, array-bracket spacing, trailing whitespace); `bin/
+rubocop` is now clean on all 48 files.
+
+## Entry #7 - 18 Nov, 2026 - Local environment: `pg`/libpq segfault on Kerberos GSS negotiation
+
+**Finding, not an app bug.** Once the suite crossed 65 tests, Rails' test
+runner crosses its parallelization threshold (default 50) and started
+forking 10 worker processes; `bin/rails test` then crashed intermittently
+with `SIGSEGV` on this machine, 3-5 times in quick succession. The crash
+reports (`~/Library/Logs/DiagnosticReports/ruby-*.ips`) showed the
+crashing thread every time inside `PQconnectStart` ->
+`pg_GSS_have_cred_cache` -> `gss_acquire_cred` -> macOS's Kerberos/AppSSO
+credential-cache lookup (`heimdalodpac`, `AppSSOConfigPlugin_macOS`). Each
+forked worker opens its own fresh PostgreSQL connection, and `libpq`
+attempts GSSAPI encryption negotiation by default on every new connection
+- on this machine, that Kerberos lookup itself segfaults. Nothing in the
+Rails app, the authorization layer just added in Entry #6, or the test
+code was at fault; this is a known class of libpq-on-macOS issue with
+the system's Kerberos/single-sign-on stack, and it would not show up on a
+machine without that AppSSO configuration (or in CI).
+
+**Fix.** Added `gssencmode: disable` to the shared `default:` block in
+`config/database.yml`. This is a standard `libpq` connection parameter
+(Rails forwards unrecognized `database.yml` keys straight to `PG.connect`)
+that skips GSS/Kerberos negotiation entirely, distinct from `sslmode`
+(TLS), which is untouched. We don't use Kerberos auth for local Postgres
+(plain docker-compose Postgres per `CLAUDE.md` section 6), so there's no
+functional loss.
+
+**Verification.** `bin/rails test` run three times back-to-back after the
+change: 65 runs, 224 assertions, 0 failures, 0 crashes each time.

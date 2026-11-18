@@ -33,7 +33,23 @@ class CommentsTest < ActionDispatch::IntegrationTest
     post post_comments_path(post_record), params: { comment: { body: "Nice post!" } }
 
     assert_not Comment.exists?(body: "Nice post!")
-    assert_redirected_to posts_path
+    assert_response :forbidden
+  end
+
+  test "an admin has no comment rights (AUTHZ-5)" do
+    User.create!(oid: "zara", tid: tenant_id, role: "admin")
+    bob = User.create!(oid: "bob", tid: tenant_id, role: "reader")
+    post_record = published_post
+    bobs_comment = post_record.comments.create!(body: "bob's comment", user: bob)
+
+    log_in_as("zara")
+
+    post post_comments_path(post_record), params: { comment: { body: "Nice post!" } }
+    assert_response :forbidden
+
+    delete comment_path(bobs_comment)
+    assert_response :forbidden
+    assert Comment.exists?(bobs_comment.id)
   end
 
   test "a reader can edit their own comment" do
@@ -56,7 +72,7 @@ class CommentsTest < ActionDispatch::IntegrationTest
     log_in_as("alice")
     patch comment_path(bobs_comment), params: { comment: { body: "hacked" } }
 
-    assert_redirected_to post_record
+    assert_response :forbidden
     assert_equal "bob's comment", bobs_comment.reload.body
   end
 
@@ -80,7 +96,7 @@ class CommentsTest < ActionDispatch::IntegrationTest
     log_in_as("alice")
     delete comment_path(bobs_comment)
 
-    assert_redirected_to post_record
+    assert_response :forbidden
     assert Comment.exists?(bobs_comment.id)
   end
 

@@ -1,7 +1,6 @@
 class PostsController < ApplicationController
   before_action :require_login, except: %i[index show]
   before_action :set_post, only: %i[show edit update destroy publish]
-  before_action :require_author, only: %i[edit update destroy publish]
 
   def index
     @posts = Post.published.order(created_at: :desc)
@@ -9,16 +8,18 @@ class PostsController < ApplicationController
   end
 
   def show
-    return if @post.status == "published" || @post.author == current_user
-
-    redirect_to posts_path, status: :see_other # draft, not yours: treat as not found-ish
+    authorize! :read, resource_name, owner: owns_post?
   end
 
   def new
+    authorize! :create, :draft
     @post = Post.new
   end
 
   def create
+    authorize! :create, :draft
+    return if performed?
+
     @post = current_user.posts.new(post_params)
     if @post.save
       redirect_to @post
@@ -27,9 +28,14 @@ class PostsController < ApplicationController
     end
   end
 
-  def edit; end
+  def edit
+    authorize! :write, resource_name, owner: owns_post?
+  end
 
   def update
+    authorize! :write, resource_name, owner: owns_post?
+    return if performed?
+
     if @post.update(post_params)
       redirect_to @post
     else
@@ -38,11 +44,17 @@ class PostsController < ApplicationController
   end
 
   def destroy
+    authorize! :delete, resource_name, owner: owns_post?
+    return if performed?
+
     @post.destroy
     redirect_to posts_path, status: :see_other
   end
 
   def publish
+    authorize! :publish, :draft, owner: owns_post?
+    return if performed?
+
     @post.update(status: "published")
     redirect_to @post
   end
@@ -53,12 +65,16 @@ class PostsController < ApplicationController
     @post = Post.find(params[:id])
   end
 
-  def require_author
-    redirect_to posts_path, status: :see_other unless @post.author == current_user
+  def resource_name
+    @post.status == "draft" ? :draft : :post
+  end
+
+  def owns_post?
+    @post.author == current_user
   end
 
   # Title and body only; author and status are never taken from the form.
   def post_params
-    params.expect(post: [:title, :body])
+    params.expect(post: [ :title, :body ])
   end
 end

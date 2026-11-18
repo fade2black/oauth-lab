@@ -38,7 +38,7 @@ module FakeEntra
     })
 
     stub_request(:get, "#{entra_base}/discovery/v2.0/keys").to_return_json(body: {
-      keys: [JWT::JWK.new(KEY, kid: KID).export] # public half only
+      keys: [ JWT::JWK.new(KEY, kid: KID).export ] # public half only
     })
   end
 
