@@ -1,0 +1,209 @@
+# Litepress infrastructure
+
+All AWS resources that run Litepress at `https://litepress.bayram.link` are
+written as OpenTofu code in this folder. Nothing is created by hand in the
+AWS console, except two one-time approvals described below.
+
+## Background for readers new to OpenTofu
+
+- **OpenTofu** is an infrastructure-as-code tool, the open-source fork of
+  Terraform. You describe AWS resources in `.tf` files, and the `tofu`
+  command creates, changes, or deletes the real resources so they match the
+  files. Each folder below is a separate project with its own state.
+- **The state** is a JSON file OpenTofu writes after each change. It records
+  which real AWS resource belongs to which block in the `.tf` files, so the
+  next run knows what already exists. It can contain secrets that AWS returns
+  when a resource is created, so it must be stored privately and encrypted,
+  and it is never committed to git.
+
+## The three folders
+
+| Folder | What it creates | Who applies it | Where its state lives |
+|---|---|---|---|
+| `bootstrap/` | The S3 bucket and KMS key that hold the state of the other two folders. | An administrator, once, from the laptop. | A local `terraform.tfstate` (git-ignored). |
+| `pipeline/` | The GitHub connection and the infrastructure pipeline. | An administrator, from the laptop only. | The state bucket, key `pipeline/terraform.tfstate`, encrypted. |
+| `main/` | Everything that runs the app: Cognito, network, DNS and certificate, load balancer, image registry, database, secrets, ECS, monitoring, and the app pipeline. | The infrastructure pipeline, or an administrator from the laptop. | The state bucket, key `main/terraform.tfstate`, encrypted. |
+
+## Two pipelines, two jobs
+
+Litepress has two pipelines. Both use CodePipeline and CodeBuild, but they
+change different things:
+
+- **The infrastructure pipeline** (`pipeline/`) runs `tofu apply`. It
+  creates, changes or deletes AWS resources: the VPC, RDS, Cognito, IAM
+  roles, and also the app pipeline itself.
+- **The app pipeline** (`main/pipeline.tf`) creates no AWS resources. It
+  builds a new Docker image of our Rails code, pushes it to the existing ECR
+  repository, and tells the existing ECS service to run it. The VPC, the
+  database and Cognito stay untouched.
+
+The infrastructure pipeline builds the house; the app pipeline moves new
+furniture into it.
+
+## Requirements
+
+- OpenTofu 1.13.
+- An AWS CLI login with administrator rights. The AWS provider reads the
+  credentials from `~/.aws/`; they never appear in the code.
+- The domain's hosted zone (`bayram.link`) already in Route 53.
+- The alerts email address, which is not stored in the code. Set it once per
+  terminal before running `pipeline/` or `main/`:
+
+  ```
+  export TF_VAR_alert_email=you@example.com
+  ```
+
+Every folder is run with the same three commands:
+
+```
+tofu init                    # download the AWS provider (and connect to the state bucket)
+tofu plan -out=<name>.tfplan # show what would be created; changes nothing
+tofu apply <name>.tfplan     # create exactly what the plan showed
+```
+
+## Step 1: bootstrap/
+
+`bootstrap.tf` creates:
+
+- a KMS key, rotated yearly, with the alias `alias/litepress-tofu-state`;
+- an S3 bucket, `litepress-tofu-state`, that is private, encrypted with that
+  key, versioned (old states are kept 90 days for recovery), reachable only
+  over TLS, and protected against deletion by OpenTofu.
+
+If the bucket name is already taken (bucket names are global across all AWS
+accounts), change `state_bucket_name` in `bootstrap.tf` and the
+`state_bucket` local in `pipeline/main.tf` and `main/main.tf`.
+
+```
+cd infra/bootstrap
+tofu init
+tofu plan -out=bootstrap.tfplan    # must say: Plan: 8 to add, 0 to change, 0 to destroy
+tofu apply bootstrap.tfplan
+```
+
+The bucket can't hold the state of the code that creates it, so bootstrap's
+own state stays in a local `terraform.tfstate`. It holds no secrets, only the
+ids of the bucket and the key. If it is lost, the bucket and key keep
+working; they can be brought back under OpenTofu with `tofu import`.
+
+## Step 2: pipeline/
+
+`pipeline.tf` creates:
+
+- **the GitHub connection** (AWS CodeConnections) to the repository, used by
+  both pipelines;
+- **the pipeline `litepress-infra`.** A push to the branch that changes files
+  under `main/` starts it:
+  1. **Source:** CodePipeline fetches the commit from GitHub.
+  2. **Plan:** CodeBuild runs `tofu plan` and saves the plan, which OpenTofu
+     encrypts with the state's KMS key.
+  3. **Approval:** a person reads the plan in the log of the CodeBuild
+     project `litepress-infra-plan` and approves or rejects it in the
+     console.
+  4. **Apply:** CodeBuild runs `tofu apply` on exactly the approved plan.
+- **two CodeBuild projects and their IAM roles:** `litepress-infra-plan`
+  runs with a read-only role; `litepress-infra-apply` runs with
+  `PowerUserAccess` (everything except IAM) and may manage only IAM roles
+  named `litepress-*`;
+- **an artifact bucket** for passing the source and the plan between stages,
+  and a CloudWatch log group for the build logs.
+
+This pipeline lives in its own folder because a pipeline that applies
+`main/` must not be defined inside `main/`, or it could change its own
+permissions. In addition, the apply role is explicitly denied any change to
+the `litepress-infra-*` roles, this pipeline and its builds, the GitHub
+connection, the state bucket, the artifact bucket, and the state KMS key. The
+build steps are written in `pipeline.tf`, not in the repository, so a pushed
+commit cannot change what Plan and Apply run. CodeBuild downloads OpenTofu
+1.13.9 and checks it against the official SHA-256 checksum before running it.
+
+If the repository or branch differs, change `github_repository` or
+`github_branch` in `pipeline/pipeline.tf` and `main/pipeline.tf`.
+
+```
+cd infra/pipeline
+tofu init
+tofu plan -out=pipeline.tfplan
+tofu apply pipeline.tfplan
+```
+
+Then approve the GitHub connection once: in the AWS console, open
+**Developer Tools > Settings > Connections**, select `litepress-github`, and
+choose **Update pending connection**. The GitHub login needs a person, so
+OpenTofu cannot do this step.
+
+## Step 3: main/
+
+| File | What it creates |
+|---|---|
+| `main.tf` | No resources. It sets the state location, the state encryption, and the AWS provider. |
+| `cognito.tf` | The Cognito user pool where people sign up and log in, the app client Litepress uses for OpenID Connect login, and the hosted login page. |
+| `network.tf` | A VPC with two public subnets (load balancer and app containers) and two private subnets (database only) in two availability zones. There is no NAT gateway. |
+| `dns.tf` | The TLS certificate for `litepress.bayram.link` in AWS Certificate Manager, validated through the Route 53 zone. |
+| `alb.tf` | The load balancer: HTTP redirects to HTTPS, TLS 1.2 and 1.3 only, access logs, and the DNS record that points the domain at it. |
+| `ecr.tf` | The image registry, with fixed tags and a vulnerability scan of every pushed image. |
+| `database.tf` | RDS PostgreSQL 17 in the private subnets, encrypted, with daily backups. AWS generates the master password and keeps it in Secrets Manager. |
+| `secrets.tf` | An empty Secrets Manager entry for the Rails master key. |
+| `ecs.tf` | The ECS cluster, task definition and service on Fargate, the execution role, the app log group, and the firewall rules between load balancer, containers and database. The app has no AWS permissions of its own. |
+| `monitoring.tf` | Email alerts through SNS, CloudWatch alarms on failed logins, HTTP 401 and 403 responses, server errors and unhealthy containers, a log bucket, and a CloudTrail trail that records every AWS API call. |
+| `pipeline.tf` | The app pipeline: Source (GitHub), Build (`buildspec.yml` at the repository root: tests and scanners, then the image), Deploy (ECS). |
+
+```
+cd infra/main
+tofu init
+tofu plan -out=main.tfplan
+tofu apply main.tfplan
+```
+
+After the first apply, an administrator does three things once:
+
+1. **Confirm the alerts subscription.** AWS emails a confirmation link to
+   the alerts address; alerts arrive only after it is clicked.
+2. **Store the Rails master key** in Secrets Manager. OpenTofu never sees
+   it, so it never appears in the state. From the repository root:
+
+   ```
+   aws secretsmanager put-secret-value \
+     --secret-id litepress/rails-master-key \
+     --secret-string file://config/master.key
+   ```
+
+3. **Start the app.** The ECS service starts with 0 containers, because ECR
+   holds no image yet. Push a commit to start the app pipeline; when it has
+   pushed the first image, set `app_desired_count` in `main/ecs.tf` to 1 and
+   apply again.
+
+`tofu output` prints the app URL, the Cognito issuer, client id and login
+page, the ECR repository URL, and the ARN of the database password secret.
+The Cognito client secret is hidden; `tofu output -raw cognito_client_secret`
+prints it for copying into the Rails credentials.
+
+## Destroy
+
+Destroy in reverse order:
+
+1. `cd infra/main && tofu destroy` removes everything that runs the app,
+   including the database (without a final snapshot), the images in ECR, and
+   the logs.
+2. `cd infra/pipeline && tofu destroy` removes the pipeline and the GitHub
+   connection.
+3. `bootstrap/` is normally kept. Its bucket is protected against
+   `tofu destroy`; to remove it, empty and delete the bucket in the console
+   and schedule the KMS key for deletion.
+
+After a new apply of `main/`, repeat the three one-time steps above.
+
+## Cost
+
+- `bootstrap/`: about 1 USD per month (the KMS key), plus a few cents for S3.
+- `pipeline/`: about 1 USD per month, plus about 0.005 USD per build minute.
+- `main/`: about 1.50 USD per day while it runs (load balancer, database, one
+  Fargate container, public IP addresses), about 40 to 50 USD per month.
+  After `tofu destroy`, almost nothing.
+
+## Rules
+
+- Never change these resources by hand in the AWS console; change the code
+  and apply it.
+- Never commit `terraform.tfstate`, `*.tfplan`, `.terraform/` or
+  `.terraform.lock.hcl`.

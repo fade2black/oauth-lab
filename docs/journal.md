@@ -633,3 +633,33 @@ application bugs.
 and MFA, not as root, from the AWS CLI's `default` profile in region
 `eu-central-1`. IAM Identity Center was considered and judged unnecessary for
 a single-person account.
+
+## Entry #14 - 19 Nov, 2026 - The app container gets no AWS permissions
+
+**Context.** While writing the ECS task definition (`infra/main/ecs.tf`), we
+decided which AWS permissions the app code needs. ECS uses two IAM roles. The
+execution role is used by ECS itself to start the container: it pulls the
+image, writes the logs, and reads the secrets. The task role is used by the
+app code to call AWS services, such as S3.
+
+**The risk.** Inside every ECS container, the ECS agent answers on the
+internal address `169.254.170.2`. If the task has a task role, that address
+hands out temporary AWS keys for the role to anything in the container that
+asks. The attacker cannot reach the address from outside, but a server-side
+request forgery (SSRF) bug can make our server fetch it for them. Our planned
+featured-image fetcher is exactly such a feature (threat A3): an author
+enters `http://169.254.170.2/v2/credentials/<id>` as the image URL, the
+server fetches it, and the response carries the keys. The attacker then uses
+them from their own machine with everything the role allows. Capital One was
+breached in 2019 in this way, through the equivalent EC2 metadata endpoint.
+
+**Decision.** Litepress never calls AWS from the app code, so the task has no
+task role at all. The metadata address then has no keys to hand out, and an
+SSRF bug cannot leak AWS credentials, even if the URL checks in the image
+fetcher fail. The execution role is limited to our ECR repository, our log
+group, and our two secrets (DEPLOY-8).
+
+**Why this matters.** This is defence in depth: the application control
+(URL validation in the fetcher) and the infrastructure control (no
+credentials to steal) protect against the same threat independently. It
+belongs in the Deployment and Hardening Report and in the A3 mitigation.
