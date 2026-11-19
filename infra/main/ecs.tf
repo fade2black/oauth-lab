@@ -1,0 +1,253 @@
+# App runtime: Amazon ECS (Elastic Container Service) runs the app container
+# on Fargate, which means AWS runs the servers and we manage only containers.
+# This file also holds the firewall rules that connect the load balancer,
+# the containers, and the database.
+
+variable "app_desired_count" {
+  description = "Number of app containers to run. Stays 0 until the pipeline has pushed the first image to ECR."
+  type        = number
+  default     = 0
+}
+
+# ---------------------------------------------------------------------------
+# Firewall rules
+# ---------------------------------------------------------------------------
+
+resource "aws_security_group" "app" {
+  name        = "litepress-app"
+  description = "App containers: traffic from the load balancer only"
+  vpc_id      = aws_vpc.main.id
+}
+
+# Load balancer -> containers, on the app port.
+resource "aws_vpc_security_group_egress_rule" "alb_to_app" {
+  security_group_id            = aws_security_group.alb.id
+  description                  = "To the app containers"
+  referenced_security_group_id = aws_security_group.app.id
+  ip_protocol                  = "tcp"
+  from_port                    = local.app_port
+  to_port                      = local.app_port
+}
+
+resource "aws_vpc_security_group_ingress_rule" "app_from_alb" {
+  security_group_id            = aws_security_group.app.id
+  description                  = "From the load balancer"
+  referenced_security_group_id = aws_security_group.alb.id
+  ip_protocol                  = "tcp"
+  from_port                    = local.app_port
+  to_port                      = local.app_port
+}
+
+# Containers -> database, on the PostgreSQL port.
+resource "aws_vpc_security_group_egress_rule" "app_to_db" {
+  security_group_id            = aws_security_group.app.id
+  description                  = "To the database"
+  referenced_security_group_id = aws_security_group.db.id
+  ip_protocol                  = "tcp"
+  from_port                    = 5432
+  to_port                      = 5432
+}
+
+resource "aws_vpc_security_group_ingress_rule" "db_from_app" {
+  security_group_id            = aws_security_group.db.id
+  description                  = "From the app containers"
+  referenced_security_group_id = aws_security_group.app.id
+  ip_protocol                  = "tcp"
+  from_port                    = 5432
+  to_port                      = 5432
+}
+
+# Containers -> internet over HTTPS: ECR (image pull), Secrets Manager,
+# CloudWatch Logs, and Cognito (token exchange and signing keys).
+resource "aws_vpc_security_group_egress_rule" "app_to_https" {
+  security_group_id = aws_security_group.app.id
+  description       = "HTTPS to AWS services and Cognito"
+  cidr_ipv4         = "0.0.0.0/0"
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
+}
+
+# ---------------------------------------------------------------------------
+# Logs
+# ---------------------------------------------------------------------------
+
+# The container's output (the Rails log) goes to CloudWatch Logs.
+resource "aws_cloudwatch_log_group" "app" {
+  name              = "/ecs/litepress"
+  retention_in_days = 30
+}
+
+# ---------------------------------------------------------------------------
+# IAM: the execution role
+# ---------------------------------------------------------------------------
+
+# ECS itself uses this role to start the container: pull the image, write
+# the logs, and read the two secrets. It can do nothing else.
+#
+# There is deliberately no task role: the app code gets no AWS permissions
+# at all, so even a server-side request forgery bug that reaches the ECS
+# metadata endpoint finds no AWS credentials to steal.
+
+data "aws_iam_policy_document" "ecs_assume" {
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["ecs-tasks.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "ecs_execution" {
+  name               = "litepress-ecs-execution"
+  assume_role_policy = data.aws_iam_policy_document.ecs_assume.json
+}
+
+data "aws_iam_policy_document" "ecs_execution" {
+  statement {
+    sid       = "EcrLogin"
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid = "EcrPull"
+    actions = [
+      "ecr:BatchCheckLayerAvailability",
+      "ecr:BatchGetImage",
+      "ecr:GetDownloadUrlForLayer",
+    ]
+    resources = [aws_ecr_repository.app.arn]
+  }
+
+  statement {
+    sid       = "WriteLogs"
+    actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+    resources = ["${aws_cloudwatch_log_group.app.arn}:*"]
+  }
+
+  statement {
+    sid     = "ReadSecrets"
+    actions = ["secretsmanager:GetSecretValue"]
+    resources = [
+      aws_secretsmanager_secret.rails_master_key.arn,
+      aws_db_instance.main.master_user_secret[0].secret_arn,
+    ]
+  }
+}
+
+resource "aws_iam_role_policy" "ecs_execution" {
+  name   = "litepress-ecs-execution"
+  role   = aws_iam_role.ecs_execution.id
+  policy = data.aws_iam_policy_document.ecs_execution.json
+}
+
+# ---------------------------------------------------------------------------
+# Cluster, task definition, service
+# ---------------------------------------------------------------------------
+
+resource "aws_ecs_cluster" "main" {
+  name = "litepress"
+}
+
+# The task definition describes the container: image, size, environment,
+# secrets, and logging. The pipeline registers a new revision with each
+# new image; this one is only the starting point.
+resource "aws_ecs_task_definition" "app" {
+  family                   = "litepress"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = 256 # 0.25 vCPU
+  memory                   = 512 # MiB
+  execution_role_arn       = aws_iam_role.ecs_execution.arn
+
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "X86_64"
+  }
+
+  container_definitions = jsonencode([
+    {
+      name      = "app"
+      image     = "${aws_ecr_repository.app.repository_url}:initial"
+      essential = true
+
+      portMappings = [
+        { containerPort = local.app_port, protocol = "tcp" },
+      ]
+
+      environment = [
+        { name = "RAILS_ENV", value = "production" },
+        { name = "DATABASE_HOST", value = aws_db_instance.main.address },
+      ]
+
+      # ECS reads these from Secrets Manager when the container starts.
+      # The database secret is JSON; ":username::" picks one key from it.
+      secrets = [
+        {
+          name      = "RAILS_MASTER_KEY"
+          valueFrom = aws_secretsmanager_secret.rails_master_key.arn
+        },
+        {
+          name      = "DATABASE_USERNAME"
+          valueFrom = "${aws_db_instance.main.master_user_secret[0].secret_arn}:username::"
+        },
+        {
+          name      = "DATABASE_PASSWORD"
+          valueFrom = "${aws_db_instance.main.master_user_secret[0].secret_arn}:password::"
+        },
+      ]
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.app.name
+          awslogs-region        = var.region
+          awslogs-stream-prefix = "app"
+        }
+      }
+    },
+  ])
+}
+
+resource "aws_ecs_service" "app" {
+  name            = "litepress"
+  cluster         = aws_ecs_cluster.main.id
+  task_definition = aws_ecs_task_definition.app.arn
+  desired_count   = var.app_desired_count
+  launch_type     = "FARGATE"
+
+  # Containers sit in the public subnets with a public IP address (there is
+  # no NAT gateway), but their firewall admits only the load balancer.
+  network_configuration {
+    subnets          = aws_subnet.public[*].id
+    security_groups  = [aws_security_group.app.id]
+    assign_public_ip = true
+  }
+
+  load_balancer {
+    target_group_arn = aws_lb_target_group.app.arn
+    container_name   = "app"
+    container_port   = local.app_port
+  }
+
+  # Gives Rails time to boot before the load balancer's health checks count.
+  health_check_grace_period_seconds = 60
+
+  # If a new version never becomes healthy, ECS rolls back to the last
+  # working one.
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
+
+  # The pipeline deploys new task definition revisions; OpenTofu must not
+  # undo them.
+  lifecycle {
+    ignore_changes = [task_definition]
+  }
+
+  depends_on = [aws_lb_listener.https]
+}
