@@ -578,3 +578,58 @@ group, CloudTrail turned off) in place of GitHub Actions ones.
 
 Until step 8 is done, the documents describe Cognito while the code still
 uses Entra.
+
+## Entry #13 - 19 Nov, 2026 - Infrastructure as code with OpenTofu
+
+**Decision.** Every AWS resource is defined as code with OpenTofu, the
+open-source fork of Terraform (Mozilla Public License, run with the `tofu`
+command). The alternatives were AWS CloudFormation and HashiCorp Terraform.
+
+| | OpenTofu | Terraform | CloudFormation |
+|---|---|---|---|
+| Skills transfer | The same language and workflow as Terraform, which is what most job postings ask for | The industry default | AWS only |
+| Licence | Open source | Business Source License since 2023 | Part of AWS |
+| State | A state file we must store safely, which OpenTofu can also encrypt itself | A state file we must store safely | AWS keeps it |
+| Security scanners | Shared with Terraform | Many | `cfn_nag` (Ruby) and others |
+
+OpenTofu was chosen for the Terraform skills it teaches, its open licence,
+and its built-in state encryption. OpenTofu is actively maintained (1.13 was
+released in September 2026); the laptop runs 1.13.9. CloudFormation would
+have avoided state management entirely, which was the main argument against.
+
+**Why infrastructure as code matters for the program.** Infrastructure written
+as code is reviewed like application code, scanned in the pipeline, and
+rebuilt the same way every time. It also means the Stage C infrastructure bugs
+(a wildcard IAM role, an open security group, CloudTrail turned off) can be
+planted as code changes that a scanner should catch, the same way as the
+application bugs.
+
+**Design.**
+- `infra/bootstrap/` holds the S3 state bucket, the GitHub connection, the
+  pipelines, and their IAM roles. The administrator applies it from the
+  laptop, rarely. The pipeline cannot change it, so the pipeline can never
+  widen its own permissions.
+- `infra/main/` holds everything else (Cognito, network, database, ECS,
+  load balancer, secrets, logging). Until the pipeline exists (plan step 16),
+  it is applied from the laptop; after that, only the infrastructure pipeline
+  applies it, after an infrastructure-as-code scan, a `tofu plan`, and a
+  manual approval of that plan.
+- The only console action is approving the GitHub connection once, because
+  that OAuth handshake needs a person.
+
+**New requirements and threats.**
+- SEC-8 covers the state file. It can hold secrets in plain text, so it lives
+  only in a versioned, encrypted, private, locked S3 bucket, is also encrypted
+  by OpenTofu, and is readable only by the administrator and the pipeline.
+  Where AWS can hold a secret itself (the RDS master password), it does.
+- DEPLOY-9 makes infrastructure as code a rule: pinned versions, changes only
+  through a scanned and approved plan, no console changes, and a scheduled plan
+  to detect drift.
+- The threat model lists the state file as a sensitive asset and extends
+  threat A10 with a readable state bucket and a pipeline that could rewrite its
+  own roles.
+
+**Account access.** The user works as an IAM user with `AdministratorAccess`
+and MFA, not as root, from the AWS CLI's `default` profile in region
+`eu-central-1`. IAM Identity Center was considered and judged unnecessary for
+a single-person account.

@@ -36,10 +36,16 @@ used to list as undecided.
 8. Switch human login from Microsoft Entra ID to Amazon Cognito (journal
    Entry #12), keeping the same flow (authorization code with PKCE, `state`
    and `nonce` bound to the session):
-   a. The user creates a Cognito user pool and app client (callback
+   a. Write the infrastructure as OpenTofu code (journal Entry #13), region
+      `eu-central-1`. First `infra/bootstrap/`: the S3 bucket that holds the
+      OpenTofu state (versioning, encryption, public access blocked, native
+      locking), applied once from the laptop. Then `infra/main/`: the
+      Cognito user pool, app client (callback
       `https://litepress.bayram.link/auth/callback` plus the local
-      `http://localhost:3000/auth/callback`, matching logout URLs) and adds a
-      `cognito:` section to the Rails credentials.
+      `http://localhost:3000/auth/callback`, matching logout URLs), and
+      hosted login domain, applied from the laptop for now and moved under
+      the pipeline in step 16. The user adds the app client's id and secret
+      to the Rails credentials (`cognito:` section).
    b. Replace the `Entra::` discovery and ID-token code with `Cognito::`
       equivalents: check `iss` equals our user pool, `aud` equals our app
       client, `token_use` is `id`, and the `nonce`; log out through
@@ -68,6 +74,13 @@ stays on GitHub (AWS no longer offers CodeCommit to new customers), connected
 to CodePipeline through AWS CodeConnections; Dependabot keeps running on
 GitHub.
 
+Every AWS resource is OpenTofu code (journal Entry #13); nothing is created by
+hand in the console, except the one-time approval of the GitHub connection.
+The code is split in two: `infra/bootstrap/` (the state bucket, the GitHub
+connection, the pipelines, and their IAM roles), which the user applies from
+the laptop and which the pipeline can never change, and `infra/main/`
+(everything else), which only the pipeline applies, after a reviewed plan.
+
 13. Write a `Dockerfile` (pinned base image, non-root user) and a
     `buildspec.yml` for AWS CodeBuild that runs the test suite, Brakeman,
     `bundler-audit`, and gitleaks, then builds the image and pushes it to
@@ -83,9 +96,14 @@ GitHub.
 15. Store the secrets (the Cognito client secret, the database credentials,
     and the JWT signing key) in AWS Secrets Manager and inject them into the
     ECS task at runtime; confirm none are committed or baked into the image.
-16. Build the pipeline in AWS CodePipeline: source from GitHub, the CodeBuild
-    stage from step 13, then deploy to ECS. A failing check stops the
-    pipeline before deployment.
+16. Build two pipelines in AWS CodePipeline, both defined in
+    `infra/bootstrap/`. The app pipeline takes the source from GitHub, runs
+    the CodeBuild stage from step 13, then deploys to ECS; a failing check
+    stops it before deployment. The infrastructure pipeline runs
+    `tofu fmt -check`, `tofu validate`, an infrastructure-as-code scanner, and
+    `tofu plan`, stops at a manual approval (notified through SNS), and then
+    applies exactly the approved plan to `infra/main/`. From here on, nobody
+    applies `infra/main/` from a laptop.
 17. Set the production-only configuration (a `config.hosts` allowlist for
     `litepress.bayram.link` and a shared cache store, so sessions and
     rate-limit counters survive across containers), send logs to Amazon
@@ -113,8 +131,10 @@ what the gates must block).
     in `Gemfile.lock`, a container running as root, an unpinned or outdated
     base image, a secret baked into the image, an over-broad IAM (Identity
     and Access Management) role for CodeBuild or the ECS task (`"Action":
-    "*"`), a database security group open to the internet, and CloudTrail
-    turned off.
+    "*"`), a database security group open to the internet, CloudTrail
+    turned off, and an OpenTofu state bucket left unencrypted or public. The
+    infrastructure bugs are planted in the OpenTofu code, where the
+    infrastructure-as-code scanner should catch them.
 20. Run every branch through the Stage B pipeline and record, per bug,
     whether it was caught and by which check. This record is the "before"
     result that Stage D improves on.
@@ -132,7 +152,10 @@ what the gates must block).
 ## Accounts
 
 The project runs in the user's own AWS account (decision 2026-11-18, journal
-Entry #12); the Azure accounts are no longer used. The domain `bayram.link`
+Entry #12), in region `eu-central-1`; the Azure accounts are no longer used.
+The user works as an IAM user with `AdministratorAccess` and MFA, not as root,
+and the AWS CLI and OpenTofu 1.13 run from the laptop with the `default`
+profile. The domain `bayram.link`
 is already hosted in Amazon Route 53. The app is served at
 `litepress.bayram.link`; `auth.bayram.link` may serve as a custom domain for
 the Cognito login page (its certificate must be issued in `us-east-1`).
@@ -219,7 +242,9 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
   assertions, 0 failures. Then the user moved the project from Azure to AWS
   and from Entra ID to Cognito (journal Entry #12); the login switch became
   step 8 and is next. The documents already describe Cognito and AWS; the
-  code still uses Entra until step 8 is done. The tag is step 12.
+  code still uses Entra until step 8 is done. The tag is step 12. On
+  2026-11-19 OpenTofu was chosen for all infrastructure (journal Entry #13);
+  step 8a starts with the state bucket in `infra/bootstrap/`.
 - Stage B (AWS): not started.
 - Stage C (seed vulnerabilities and try out): not started. Added
   2026-11-18 so that bugs are planted in the code, secrets, dependencies,

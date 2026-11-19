@@ -75,7 +75,7 @@ the baseline is tagged; `docs/plan.md` has the current step.
 **Decision (confirmed 2026-11-17):** build the full baseline feature set first,
 then deploy a basic end-to-end pipeline on AWS (CodePipeline, CodeBuild,
 ECR, ECS on Fargate, RDS PostgreSQL, Secrets Manager, CloudWatch,
-CloudTrail), then seed vulnerabilities on `vuln/*`
+CloudTrail, all defined as OpenTofu code in `infra/`), then seed vulnerabilities on `vuln/*`
 branches (application code, secrets, dependencies, Docker, and the pipeline)
 and try the basic pipeline against them, then resume the course phases (3
 onward). The
