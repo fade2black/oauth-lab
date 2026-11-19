@@ -1,5 +1,9 @@
-<h1>API clients</h1>
-<p><%= link_to "New client", new_admin_api_client_path %></p>
+<div class="content-header">
+  <h2>API clients</h2>
+  <div class="action-links">
+    <%= link_to "New client", new_admin_api_client_path, class: "action-link" %>
+  </div>
+</div>
 
 <% if @api_clients.any? %>
   <table>
@@ -19,10 +23,12 @@
             <% end %>
           </td>
           <td><%= client.secret_expires_at.past? ? "expired" : client.secret_expires_at.to_date %></td>
-          <td class="actions">
+          <td>
             <% if client.active %>
-              <%= button_to "Rotate", rotate_admin_api_client_path(client), method: :patch %>
-              <%= button_to "Revoke", revoke_admin_api_client_path(client), method: :patch, class: "danger" %>
+              <div class="actions">
+                <%= button_to "Rotate", rotate_admin_api_client_path(client), method: :patch, form: { class: "inline" } %>
+                <%= button_to "Revoke", revoke_admin_api_client_path(client), method: :patch, class: "danger", form: { class: "inline" } %>
+              </div>
             <% end %>
           </td>
         </tr>

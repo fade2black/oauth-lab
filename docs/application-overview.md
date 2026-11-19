@@ -2,18 +2,19 @@
 
 ## 1. Purpose
 A small multi-user blog / content management application. Employees author,
-review, and publish blog content; the public reads published posts and leaves
-comments. It also exposes a machine-to-machine JSON API for integrations. The
+review, and publish blog content; the public reads published posts, and
+logged-in users leave comments. It also exposes a machine-to-machine JSON API for integrations. The
 application is intended to be publicly accessible on the internet.
 
 ## 2. Main technologies
 - **Language/framework:** Ruby 3.4, Ruby on Rails 8.1 (Propshaft, Puma).
 - **Datastore:** PostgreSQL (Active Record).
-- **Identity provider:** Microsoft Entra ID (OpenID Connect).
+- **Identity provider:** Amazon Cognito user pool (OpenID Connect).
 - **Key libraries:** `jwt` (API token signing/verification), `redcarpet` +
   `sanitize` (Markdown rendering with HTML allowlist), `brakeman`,
   `bundler-audit`, `rubocop` (dev/security tooling), `webmock` (tests).
-- **Packaging/deploy:** Docker + docker compose.
+- **Packaging/deploy:** Docker image built by AWS CodeBuild and run on Amazon
+  ECS (Fargate); docker compose for local development.
 
 ## 3. Architecture
 
@@ -22,55 +23,70 @@ flowchart LR
     Browser["Browser<br/>users and visitors<br/>HTTPS, session cookie"]
     APIClient["API client<br/>external system<br/>client credentials, JWT"]
 
-    subgraph ACA["Azure Container Apps"]
-        Rails["Rails 8 app<br/>Web UI and JSON API<br/>OIDC client for Entra ID<br/>/oauth/token issues JWTs<br/>RBAC checks"]
+    subgraph AWS["AWS account"]
+        ALB["Application Load Balancer<br/>HTTPS, ACM certificate<br/>litepress.bayram.link"]
+        Rails["Rails 8 app on ECS Fargate<br/>Web UI and JSON API<br/>OIDC client for Cognito<br/>/oauth/token issues JWTs<br/>RBAC checks"]
+        DB[("RDS PostgreSQL<br/>posts, users, clients")]
+        SM[("Secrets Manager<br/>client secret, DB password,<br/>JWT signing key")]
+        Cognito["Cognito user pool<br/>signs users in<br/>ID token with identity (sub, iss)"]
+        CP["CodePipeline + CodeBuild<br/>test, scan, build"]
+        ECR["ECR<br/>image to deploy, scanned"]
+        CW["CloudWatch + CloudTrail<br/>logs, alarms, audit"]
     end
 
-    DB[("Azure PostgreSQL<br/>posts, users, clients")]
-    Entra["Entra ID<br/>signs users in<br/>ID token with role"]
-    Images["Image hosts<br/>https URLs from editors<br/>fetched by the server"]
-    GHA["GitHub Actions<br/>build, scan, push"]
-    Registry["Container registry<br/>image to deploy"]
+    GH["GitHub repository"]
+    Images["Image hosts<br/>https URLs from authors<br/>fetched by the server"]
 
-    Browser --> Rails
-    APIClient --> Rails
-    Browser -. "redirect to sign in" .-> Entra
-    Rails -- "code exchange" --> Entra
+    Browser --> ALB --> Rails
+    APIClient --> ALB
+    Browser -. "redirect to sign in" .-> Cognito
+    Rails -- "code exchange" --> Cognito
     Rails -- "fetch image" --> Images
     Rails --> DB
-    GHA -- "push image" --> Registry
-    Registry -- "deploy" --> Rails
+    Rails -- "secrets at start-up" --> SM
+    Rails -- "logs" --> CW
+    GH -- "source" --> CP
+    CP -- "push image" --> ECR
+    ECR -- "deploy" --> Rails
 ```
 
 Trust boundaries (detailed in the Phase II threat model): internet ↔ application,
 application ↔ database, application ↔ external IdP, application ↔ external image
-hosts. The IdP is trusted for human identity; the application is the sole
-authority for authorization (RBAC) and for machine identity (API tokens).
+hosts, and the delivery pipeline ↔ the running app. The IdP is trusted for human
+identity; the application is the sole authority for authorization (RBAC) and for
+machine identity (API tokens).
 
 ## 4. Deployment model
-- **Local development only:** Docker + docker compose (app container + PostgreSQL
-  container) for a reproducible dev/test environment. Not used in production.
-- **Production (Azure):** image published to Azure Container Registry (ACR) and
-  run as a managed container (Azure Container Apps - to confirm), with
-  platform-managed HTTPS/TLS. Stateless app; no secrets baked into the image.
-- **Database (production):** Azure Database for PostgreSQL Flexible Server
-  (managed) - least-privilege application role, TLS-required connections, not
-  publicly exposed.
-- **Secrets:** Azure Key Vault (or Container Apps secret store) injected as
-  environment; Rails encrypted credentials for app-level config. No secrets in
-  the repo or image.
-- **Identity:** Microsoft Entra ID (same tenant as workforce identity).
+- **Local development only:** docker compose (PostgreSQL container) for a
+  reproducible dev/test environment. Not used in production.
+- **Production (AWS):** AWS CodePipeline takes the source from GitHub,
+  AWS CodeBuild tests, scans, and builds the image and pushes it to Amazon ECR,
+  and the pipeline deploys it to Amazon ECS on Fargate. An Application Load
+  Balancer ends HTTPS with an AWS Certificate Manager certificate for
+  `litepress.bayram.link` (DNS in Amazon Route 53). Stateless app; no secrets
+  baked into the image.
+- **Database (production):** Amazon RDS for PostgreSQL in private subnets -
+  least-privilege application role, TLS-required connections, not publicly
+  exposed.
+- **Secrets:** AWS Secrets Manager, injected into the ECS task at runtime;
+  Rails encrypted credentials for app-level config. No secrets in the repo or
+  image.
+- **Identity:** an Amazon Cognito user pool dedicated to this application.
+- **Logging and audit:** application logs and alarms in Amazon CloudWatch,
+  alerts through Amazon SNS, and AWS CloudTrail for every change to the account.
 
 ## 5. External dependencies
-- **Microsoft Entra ID** - OIDC provider for human authentication (discovery,
+- **Amazon Cognito** - OIDC provider for human authentication (discovery,
   authorize, token, JWKS, logout endpoints).
 - **RubyGems packages** - application and tooling dependencies (tracked in
   `Gemfile.lock`, scanned for known vulnerabilities).
-- **External image hosts** - arbitrary HTTPS URLs supplied by editors for post
+- **External image hosts** - arbitrary HTTPS URLs supplied by authors and editors for post
   featured images (controlled, SSRF-guarded egress).
 - **Base Docker image** - upstream Ruby image (patched/scanned).
-- **Azure platform services** - Container Registry, Container Apps/App
-  Service, Azure Database for PostgreSQL, Key Vault (managed infrastructure).
+- **GitHub** - source repository and Dependabot.
+- **AWS platform services** - CodePipeline, CodeBuild, ECR, ECS on Fargate,
+  Application Load Balancer, ACM, Route 53, RDS for PostgreSQL, Secrets
+  Manager, CloudWatch, SNS, and CloudTrail (managed infrastructure).
 
 ## 6. User types (principals)
 An authenticated user holds one or more of these roles and may do whatever any
@@ -86,10 +102,10 @@ of them allows. A new user starts as a reader and an author.
   credentials; holds exactly one role, resolved from the database per request.
 
 ## 7. Authentication methods
-- **Humans:** OpenID Connect against Entra ID - authorization code flow with
-  PKCE, `state` and `nonce` bound to the server-side session, single-use short-
-  lived values, ID-token validation (signature/iss/aud/exp/nonce/tid), identity
-  keyed by `oid`+`tid`. Session reset on login; logout clears app + IdP session.
+- **Humans:** OpenID Connect against the Amazon Cognito user pool - authorization
+  code flow with PKCE, `state` and `nonce` bound to the server-side session,
+  single-use short-lived values, ID-token validation
+  (signature/iss/aud/exp/nonce/token_use), identity keyed by `sub`+`iss`. Session reset on login; logout clears app + IdP session.
 - **Machines:** OAuth 2.0 client-credentials grant at `/oauth/token`; the
   application issues a short-lived RS256-signed JWT (iss/aud/sub/exp/iat/jti),
   verified with a fixed algorithm on each API request. Client secrets stored only

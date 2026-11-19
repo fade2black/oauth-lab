@@ -1,0 +1,173 @@
+/* Buttons: every button, including the ones button_to renders, uses one style. */
+
+button,
+input[type="submit"],
+.button-link,
+.action-link {
+  display: inline-block;
+  height: var(--button-height);
+  padding: var(--button-paddings);
+  font-size: var(--font-size);
+  font-weight: 500;
+  line-height: 1.2;
+  color: #fff;
+  text-align: center;
+  text-decoration: none;
+  background-color: var(--button-bkg-color);
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.action-link {
+  height: auto;
+  padding: 8px 12px;
+}
+
+button:hover,
+input[type="submit"]:hover,
+.button-link:hover,
+.action-link:hover {
+  color: #fff;
+  background-color: var(--button-hover-color);
+}
+
+button.danger,
+.danger {
+  background-color: #b91c1c;
+}
+
+button.danger:hover {
+  background-color: #991b1b;
+}
+
+button.button-small {
+  height: auto;
+  padding: 3px 10px;
+  font-size: 11px;
+}
+
+.button-link-plain {
+  padding: 10px 0;
+  font-size: var(--font-size);
+  font-weight: 500;
+  color: var(--text-color);
+  text-decoration: none;
+}
+
+.button-link-plain:hover {
+  color: #f3f4f6;
+  text-decoration: underline;
+}
+
+form.inline,
+.inline {
+  display: inline-block;
+}
+
+/* Forms */
+
+.form-ui {
+  max-width: 700px;
+}
+
+.form-section {
+  margin-top: 30px;
+}
+
+fieldset {
+  border: none;
+}
+
+legend {
+  margin-bottom: 6px;
+  color: var(--form-label-color);
+}
+
+.form-group,
+.field {
+  margin-bottom: 20px;
+}
+
+.form-group label,
+.field label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--form-label-color);
+}
+
+.form-ui input[type="text"],
+.form-ui input[type="password"],
+.form-ui input[type="email"],
+.form-ui select,
+.form-ui textarea,
+.field input[type="text"],
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: var(--font-size);
+  color: var(--text-color);
+  background-color: var(--input-bkg-color);
+  border: 1px solid var(--input-border-color);
+  border-radius: var(--textbox-border-radius);
+}
+
+.form-ui textarea,
+.field textarea {
+  min-height: 160px;
+  resize: vertical;
+}
+
+.form-ui input:focus,
+.form-ui select:focus,
+.form-ui textarea:focus,
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--input-focus-border-color);
+  outline: none;
+}
+
+.form-options label,
+.role-option,
+.field.inline label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  color: var(--text-color);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  transform: scale(1.1);
+}
+
+.form-buttons,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.form-hint {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted-color);
+}
+
+.form-errors {
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  color: var(--error-color);
+  border: 1px solid var(--error-color);
+  border-radius: 5px;
+}
+
+.form-errors ul {
+  margin-left: 18px;
+}

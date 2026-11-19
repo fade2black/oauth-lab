@@ -6,15 +6,19 @@ steps complete or the plan changes; do not let it drift out of date.
 
 **Decision (confirmed 2026-11-17):** build the full baseline feature set
 first, then deploy a basic end-to-end pipeline, then resume the course phases.
+Updated 2026-11-18: the deployment target moved from Azure to AWS and the
+identity provider from Entra ID to Cognito, and a stage for seeding
+vulnerabilities was added before the course phases.
 This supersedes the "thin skeleton first" option that CLAUDE.md section 4
 used to list as undecided.
 
 ## Stage A - finish the baseline application
 
 1. Migrate the datastore from SQLite to PostgreSQL (local docker compose). ✅
-2. Add a `User` model keyed by `oid` + `tid` with a `role` column, and have
-   login look up or create that record instead of only holding claims in the
-   session. ✅
+2. Add a `User` model keyed by the identity provider's stable ids (then
+   Entra's `oid` + `tid`; `sub` + `iss` after step 8) with a `role` column,
+   and have login look up or create that record instead of only holding
+   claims in the session. ✅
 3. Add `Post` and `Draft` models (author-owned) with create, edit, delete, and
    publish actions. ✅
 4. Add a `Comment` model (reader-owned) with create, edit, and delete, plus
@@ -29,36 +33,109 @@ used to list as undecided.
    rather than building out a full CMS API)
 7. Add admin views for user management and API-client management. ✅
    (users may now hold several roles)
-8. Run the full test suite, confirm everything is green, and tag
-   `baseline-clean`.
+8. Switch human login from Microsoft Entra ID to Amazon Cognito (journal
+   Entry #12), keeping the same flow (authorization code with PKCE, `state`
+   and `nonce` bound to the session):
+   a. The user creates a Cognito user pool and app client (callback
+      `https://litepress.bayram.link/auth/callback` plus the local
+      `http://localhost:3000/auth/callback`, matching logout URLs) and adds a
+      `cognito:` section to the Rails credentials.
+   b. Replace the `Entra::` discovery and ID-token code with `Cognito::`
+      equivalents: check `iss` equals our user pool, `aud` equals our app
+      client, `token_use` is `id`, and the `nonce`; log out through
+      Cognito's `/logout` endpoint; allow the Cognito domain in the Content
+      Security Policy's `form_action`.
+   c. Key users by `sub` + `iss` instead of `oid` + `tid` (migration), and
+      reset the local development users.
+   d. Rewrite the fake identity provider used in tests, get the full suite
+      green, and log in by hand against the real user pool.
+9. Add post search (`GET /search`): published posts only, matched by title or
+   body, with every query built from bound parameters (threat A6).
+10. Add an optional featured-image URL to posts, fetched by the server
+    through a guarded fetcher: HTTPS only, private and link-local addresses
+    blocked (including the instance metadata endpoint `169.254.169.254`), no
+    redirects to internal hosts, content-type and size limits (threat A3).
+11. Render post and comment bodies as Markdown through `redcarpet` and
+    `sanitize` with an allowlist, under the existing Content Security Policy
+    (threat A7).
+12. Run the baseline gate (full test suite, RuboCop, Brakeman,
+    `bundler-audit`), confirm everything is green, and tag `baseline-clean`.
 
-## Stage B - basic end-to-end CI/CD and deployment
+## Stage B - basic end-to-end CI/CD and deployment on AWS
 
-9. Confirm the repository is on GitHub under the educational-provider
-   account and that the account has access to an Azure subscription.
-10. Write a simple GitHub Actions workflow: build the Docker image, push it
-    to Azure Container Registry.
-11. Provision the minimal Azure resources (Azure Container Apps or Azure App
-    Service for Containers, Azure Database for PostgreSQL, Azure Key Vault)
-    under the educational-provider account.
-12. Wire secrets (the Entra client secret and the database credentials) from
-    Azure Key Vault into the running container; confirm none are committed or
-    baked into the image.
-13. Deploy and confirm login works end-to-end on the public Azure URL.
+AWS services are used wherever one fits (journal Entry #12). The source code
+stays on GitHub (AWS no longer offers CodeCommit to new customers), connected
+to CodePipeline through AWS CodeConnections; Dependabot keeps running on
+GitHub.
 
-## Stage C - resume the course phases
+13. Write a `Dockerfile` (pinned base image, non-root user) and a
+    `buildspec.yml` for AWS CodeBuild that runs the test suite, Brakeman,
+    `bundler-audit`, and gitleaks, then builds the image and pushes it to
+    Amazon ECR (Elastic Container Registry) with image scanning on.
+14. Provision the AWS resources: a VPC (virtual private cloud) with public
+    and private subnets; Amazon RDS for PostgreSQL in the private subnets
+    (TLS required, least-privilege database role); an ECS (Elastic Container
+    Service) cluster running the app on Fargate; an Application Load Balancer
+    with an ACM (AWS Certificate Manager) certificate for
+    `litepress.bayram.link`, validated through Route 53, the domain's DNS
+    service; and AWS CloudTrail for an audit record of every change made in
+    the AWS account.
+15. Store the secrets (the Cognito client secret, the database credentials,
+    and the JWT signing key) in AWS Secrets Manager and inject them into the
+    ECS task at runtime; confirm none are committed or baked into the image.
+16. Build the pipeline in AWS CodePipeline: source from GitHub, the CodeBuild
+    stage from step 13, then deploy to ECS. A failing check stops the
+    pipeline before deployment.
+17. Set the production-only configuration (a `config.hosts` allowlist for
+    `litepress.bayram.link` and a shared cache store, so sessions and
+    rate-limit counters survive across containers), send logs to Amazon
+    CloudWatch Logs with basic alarms delivered through Amazon SNS (Simple
+    Notification Service), deploy, and confirm login works end-to-end at
+    `https://litepress.bayram.link`.
 
-14. Return to Phase 3 (Manual Security Review) and proceed through Phase 4
+## Stage C - seed vulnerabilities and try out the pipeline
+
+The baseline stays clean: every seeded bug lives on its own `vuln/<name>`
+branch with an `ATTACK.md` (what the bug is, how to exploit it, what should
+catch it). The existing `vuln/login-csrf-unbound-state` branch was built on
+Entra and is redone on Cognito here. The first try-out is expected to miss
+some bugs; those misses are the evidence for Stage D (which tools to add,
+what the gates must block).
+
+18. Seed application-code bugs, one branch each: SQL injection in search,
+    SSRF in the image fetcher (reaching the ECS task metadata endpoint), stored
+    XSS through Markdown, a JWT check that accepts `alg:none`, a plain `==`
+    secret comparison, a missing `authorize!`, a draft readable by other
+    users, and login CSRF through an unbound `state`.
+19. Seed bugs in the secrets, dependencies, and AWS/DevOps artifacts, one
+    branch each: a committed key or `.env` file, a secret written in plain
+    text in `buildspec.yml` or the ECS task definition, an old vulnerable gem
+    in `Gemfile.lock`, a container running as root, an unpinned or outdated
+    base image, a secret baked into the image, an over-broad IAM (Identity
+    and Access Management) role for CodeBuild or the ECS task (`"Action":
+    "*"`), a database security group open to the internet, and CloudTrail
+    turned off.
+20. Run every branch through the Stage B pipeline and record, per bug,
+    whether it was caught and by which check. This record is the "before"
+    result that Stage D improves on.
+
+## Stage D - resume the course phases
+
+21. Return to Phase 3 (Manual Security Review) and proceed through Phase 4
     onward (Tool Selection, DevSecOps Pipeline, Security Gates, Hardening,
     Adversarial Validation, Findings Management, Developer Enablement,
     OWASP/CWE Mapping, Security Metrics), building the heavier pipeline and
-    governance on top of the basic one from Stage B.
+    governance on top of the basic one from Stage B. Phase 8 (Adversarial
+    Validation) re-runs the Stage C branches through the improved pipeline;
+    comparing that result with step 20 shows what the program now catches.
 
 ## Accounts
 
-Two Azure accounts are available: a personal account and one provided by the
-user's educational provider. The educational-provider account is used first
-for Stage B.
+The project runs in the user's own AWS account (decision 2026-11-18, journal
+Entry #12); the Azure accounts are no longer used. The domain `bayram.link`
+is already hosted in Amazon Route 53. The app is served at
+`litepress.bayram.link`; `auth.bayram.link` may serve as a custom domain for
+the Cognito login page (its certificate must be issued in `us-east-1`).
 
 ## Status
 
@@ -128,8 +205,25 @@ for Stage B.
   showing a control, and a denial renders a readable 403 page. New users
   start with `reader` and `author`, so every logged-in user can comment and
   write their own posts. Full suite: 111 runs, 368 assertions, 0 failures;
-  `bin/rubocop` and `bin/brakeman` clean. Step 8 (tag `baseline-clean`) not
-  started.
-- Stage B: not started.
-- Stage C: not started (Phases I and II are already done; see CLAUDE.md
-  section 3).
+  `bin/rubocop` and `bin/brakeman` clean. The app was then restyled with a
+  dark theme (system fonts only, so the Content Security Policy stays
+  `'self'`). A first run of the baseline gate found seven `bundler-audit`
+  advisories against Puma 8.0.2, fixed by upgrading Puma to 8.1.2 (journal
+  Entry #10). A review of the app against the requirements and threat model
+  then found three code gaps (commenting on another user's draft, a combined
+  rate-limit key on `/oauth/token`, and no 10-minute limit on login values),
+  all fixed with tests, and several document mismatches, all corrected
+  (journal Entry #11). It also found that search, featured-image fetching,
+  and Markdown - the surfaces for threats A3, A6, and A7 - did not exist yet;
+  they became steps 9 to 11 (originally 8 to 10). Full suite: 115 runs, 388
+  assertions, 0 failures. Then the user moved the project from Azure to AWS
+  and from Entra ID to Cognito (journal Entry #12); the login switch became
+  step 8 and is next. The documents already describe Cognito and AWS; the
+  code still uses Entra until step 8 is done. The tag is step 12.
+- Stage B (AWS): not started.
+- Stage C (seed vulnerabilities and try out): not started. Added
+  2026-11-18 so that bugs are planted in the code, secrets, dependencies,
+  Docker image, and pipeline, and the basic pipeline is tried against them,
+  before the course phases build the full program.
+- Stage D (course phases): not started (Phases I and II are already done;
+  see CLAUDE.md section 3).

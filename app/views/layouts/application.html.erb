@@ -1,18 +1,15 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title><%= content_for(:title) || "Oauth Lab" %></title>
+    <title><%= content_for(:title) || "Litepress" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="application-name" content="Oauth Lab">
+    <meta name="application-name" content="Litepress">
     <meta name="mobile-web-app-capable" content="yes">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
     <%= yield :head %>
-
-    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
-    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
 
     <link rel="icon" href="/icon.png" type="image/png">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -22,32 +19,53 @@
     <%= stylesheet_link_tag :app %>
   </head>
 
-  <body class="<%= "admin" if controller_path.start_with?("admin/") %>">
-    <main>
+  <% admin_page = controller_path.start_with?("admin/") %>
+  <body class="<%= "admin" if admin_page %>">
+    <header class="header">
+      <%= link_to "Litepress", root_path, class: "app-name" %>
+      <div class="header-user">
         <% if current_user %>
-        <nav>
-            <%= link_to "Home", root_path %>
-            <%= link_to "Dashboard", dashboard_path %>
-            <%= link_to "Posts", posts_path %>
-            <% if can?(:read, :user) %>
-              <%= link_to "Users", admin_users_path, class: "nav-admin" %>
-            <% end %>
-            <% if can?(:read, :client) %>
-              <%= link_to "API clients", admin_api_clients_path, class: "nav-admin" %>
-            <% end %>
-            <%= button_to "Log out", logout_path, method: :delete, form: { class: "inline" } %>
-        </nav>
+          <span><%= current_user.name %></span>
+          <%= button_to "Log out", logout_path, method: :delete, class: "header-button", form: { class: "inline" } %>
+        <% else %>
+          <%= button_to "Log in", login_path, class: "header-button", form: { class: "inline" } %>
+        <% end %>
+      </div>
+    </header>
+
+    <nav class="sidebar">
+      <ul>
+        <li><%= link_to "Home", root_path %></li>
+        <li><%= link_to "Posts", posts_path %></li>
+        <% if current_user %>
+          <li><%= link_to "Dashboard", dashboard_path %></li>
+        <% end %>
+      </ul>
+      <% if can?(:read, :user) || can?(:read, :client) %>
+        <p class="sidebar-heading">Admin</p>
+        <ul>
+          <% if can?(:read, :user) %>
+            <li><%= link_to "Users", admin_users_path %></li>
+          <% end %>
+          <% if can?(:read, :client) %>
+            <li><%= link_to "API clients", admin_api_clients_path %></li>
+          <% end %>
+        </ul>
+      <% end %>
+    </nav>
+
+    <main class="main-content-wrapper">
+      <div class="content-area">
+        <% if admin_page %>
+          <p class="admin-banner">Admin console</p>
         <% end %>
 
-      <% if controller_path.start_with?("admin/") %>
-        <p class="admin-banner">Admin console</p>
-      <% end %>
+        <% flash.each do |type, message| %>
+          <p class="flash <%= type %>"><%= message %></p>
+        <% end %>
 
-      <% flash.each do |type, message| %>
-        <p class="flash <%= type %>"><%= message %></p>
-      <% end %>
-
-      <%= yield %>
+        <%= yield %>
+      </div>
     </main>
   </body>
 </html>

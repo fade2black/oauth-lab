@@ -1,6 +1,12 @@
 class OauthTokensController < ActionController::API
-  rate_limit to: 10, within: 1.minute,
-             by: -> { "#{request.remote_ip}:#{params[:client_id]}" },
+  # Two independent limits (AUTHN-11): one per source IP, so one machine can't
+  # guess secrets for many client ids, and one per client id, so many machines
+  # can't guess one client's secret together.
+  rate_limit to: 10, within: 1.minute, name: "token-by-ip",
+             by: -> { request.remote_ip },
+             with: -> { render json: { error: "rate_limited" }, status: :too_many_requests }
+  rate_limit to: 10, within: 1.minute, name: "token-by-client",
+             by: -> { params[:client_id].to_s },
              with: -> { render json: { error: "rate_limited" }, status: :too_many_requests }
 
   def create

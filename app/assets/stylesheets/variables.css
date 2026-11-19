@@ -1,0 +1,33 @@
+:root {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-size: 13px;
+
+  --header-height: 55px;
+  --sidebar-width: 200px;
+
+  --body-bkg-color: #0f131e;
+  --body-text-color: #fff;
+  --text-color: #d1d5db;
+  --muted-color: #9ca3af;
+  --chrome-bkg-color: #030712;
+  --panel-bkg-color: #1a202d;
+  --border-color: #1f232d;
+
+  --input-bkg-color: #374151;
+  --input-border-color: #4b5563;
+  --input-focus-border-color: #4f46e5;
+  --form-label-color: #f3f4f6;
+  --textbox-border-radius: 6px;
+
+  --button-bkg-color: #2563eb;
+  --button-hover-color: #1d4ed8;
+  --button-height: 32px;
+  --button-paddings: 8px 20px;
+
+  --link-color: #60a5fa;
+  --success-color: #22c55e;
+  --error-color: #ef4444;
+  --warning-color: #f59e0b;
+  --admin-accent-color: #f59e0b;
+}

@@ -1,13 +1,15 @@
-<h1>Dashboard</h1>
-<p>The claims from the ID token Entra issued for this login:</p>
+<div class="content-header">
+  <h2>Dashboard</h2>
+</div>
+<p class="muted">The claims from the ID token Entra issued for this login:</p>
 
-<table>
+<table class="info-table">
   <% @claims.each do |name, value| %>
     <tr>
       <th><code><%= name %></code></th>
       <td>
         <% if %w[exp iat nbf].include?(name) %>
-          <%= Time.at(value) %> <small>(<%= value %>)</small>
+          <%= Time.at(value) %> <span class="muted">(<%= value %>)</span>
         <% else %>
           <code><%= value %></code>
         <% end %>

@@ -14,7 +14,7 @@ for handling findings.
 
 The chosen application is **our own Rails 8 web app** (working name "Litepress";
 repository name `oauth-lab`), a small multi-user blog / content management system
-with Entra ID (OpenID Connect) login. It was chosen because we control the code
+with Amazon Cognito (OpenID Connect) login. It was chosen because we control the code
 and it exercises every surface the brief wants: authentication, APIs, user input,
 database access, dependencies, Docker deployment, and administrative
 functionality.
@@ -65,20 +65,28 @@ a collection of screenshots.
 
 ## 4. Current status and immediate plan
 
-Phases I and II (all documentation) are finished. The application itself has only
-the secure Entra ID login so far, plus a `Note` model and `NotesController` that
-exist only as a smoke test for the login session; the full feature set is not
-built yet.
+Phases I and II (all documentation) are finished. The application has the
+secure OpenID Connect login (still on Entra ID in the code until plan step 8
+switches it to Cognito), posts and drafts, comments, the default-deny
+authorization layer, the client-credentials API, and the admin pages. Search,
+featured-image fetching, and Markdown rendering are still to be built before
+the baseline is tagged; `docs/plan.md` has the current step.
 
 **Decision (confirmed 2026-11-17):** build the full baseline feature set first,
-then deploy a basic end-to-end pipeline (GitHub Actions + Azure, with
-PostgreSQL and Azure Key Vault), then resume the course phases (3 onward). The
+then deploy a basic end-to-end pipeline on AWS (CodePipeline, CodeBuild,
+ECR, ECS on Fargate, RDS PostgreSQL, Secrets Manager, CloudWatch,
+CloudTrail), then seed vulnerabilities on `vuln/*`
+branches (application code, secrets, dependencies, Docker, and the pipeline)
+and try the basic pipeline against them, then resume the course phases (3
+onward). The
 detailed, step-by-step roadmap for this is kept in `docs/plan.md`; read that
 file first in any new session before continuing the work, and keep its status
 section current as steps complete.
 
-Two Azure accounts are available: a personal one and one from the user's
-educational provider. The educational-provider account is used first.
+**Decision (2026-11-18):** the project moved from Azure to AWS and from Entra
+ID to Amazon Cognito, with the instructor's agreement (journal Entry #12). It
+runs in the user's own AWS account, and the app is served at
+`https://litepress.bayram.link` (DNS in Route 53).
 
 ## 5. Documents (all under `docs/`)
 
@@ -91,18 +99,18 @@ educational provider. The educational-provider account is used first.
   diagram, deployment, dependencies, user types, authentication, admin functions.
 - `docs/threat-model.md` — Phase II: data-flow diagram and trust boundaries,
   principals, entry points, sensitive assets, authentication flows, privileged
-  functionality, and nine STRIDE-tagged attack scenarios (A1–A9).
+  functionality, and ten STRIDE-tagged attack scenarios (A1–A10).
 - `docs/security-requirements.md` — Phase II: measurable requirements for
   authorization (with the full permission matrix), authentication, secrets,
   logging, monitoring, dependency management, and deployment.
 
 ## 6. Locked design decisions
 
-- **Identity:** humans log in with OpenID Connect via Entra ID (authorization
-  code flow with PKCE); the app is a single-tenant registration. Users are
-  identified by `oid` + `tid`, never by email.
+- **Identity:** humans log in with OpenID Connect via an Amazon Cognito user
+  pool (authorization code flow with PKCE); the pool and its app client are
+  dedicated to this app. Users are identified by `sub` + `iss`, never by email.
 - **Database:** PostgreSQL (not SQLite). Local development uses docker compose;
-  production uses Azure Database for PostgreSQL.
+  production uses Amazon RDS for PostgreSQL.
 - **Authorization model (RBAC):** permissions are tuples of
   `<role, action, resource, scope>`, default-deny. The full matrix is in
   `docs/security-requirements.md`. Summary:
@@ -123,12 +131,12 @@ educational provider. The educational-provider account is used first.
 - **Machine access:** API clients use the client-credentials grant; the app
   issues short-lived RS256 JSON Web Tokens and verifies them with a fixed
   algorithm.
-- **Secrets:** no secret is ever committed; production secrets live in Azure Key
-  Vault; client secrets are stored as hashes.
+- **Secrets:** no secret is ever committed; production secrets live in AWS Secrets
+  Manager; client secrets are stored as hashes.
 
 ## 7. Repository and branches
 
-- `main` — the secure base (Entra login hardened: PKCE, state, nonce bound to the
+- `main` — the original secure base, still on Entra ID (login hardened: PKCE, state, nonce bound to the
   session, ID-token validation, `oid`+`tid` identity, security headers, tests).
 - `baseline` — the branch where the secure baseline application is being built
   (current working branch; carries the `docs/`).
@@ -153,7 +161,7 @@ educational provider. The educational-provider account is used first.
 
 ## 9. Tech stack and common commands
 
-- Ruby 3.4, Rails 8.1, PostgreSQL (migrating from SQLite), Puma, Propshaft.
+- Ruby 3.4, Rails 8.1, PostgreSQL, Puma, Propshaft.
 - Key gems: `jwt`, `redcarpet` + `sanitize` (planned), `brakeman`,
   `bundler-audit`, `rubocop`, `webmock` (tests).
 - Run the test suite: `bin/rails test`.

@@ -1,4 +1,6 @@
-<h1>Users</h1>
+<div class="content-header">
+  <h2>Users</h2>
+</div>
 
 <table>
   <thead>
@@ -9,7 +11,11 @@
       <tr>
         <td><%= user.name %></td>
         <td><%= user.email %></td>
-        <td><span class="role"><%= user.roles.join(", ") %></span></td>
+        <td>
+          <% user.roles.each do |role| %>
+            <span class="role"><%= role %></span>
+          <% end %>
+        </td>
         <td>
           <% if user.active %>
             <span class="pill pill-on">active</span>
