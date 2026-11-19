@@ -6,7 +6,7 @@
 variable "app_desired_count" {
   description = "Number of app containers to run. Stays 0 until the pipeline has pushed the first image to ECR."
   type        = number
-  default     = 0
+  default     = 1
 }
 
 # ---------------------------------------------------------------------------
