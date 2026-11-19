@@ -44,6 +44,19 @@ class LoginTest < ActionDispatch::IntegrationTest
     get root_path
     assert_no_match "Logged in as", response.body # the Victim is not logged in
   end
+  test "a login older than 10 minutes is rejected (AUTHN-2)" do
+    params = start_login
+    stub_entra_token(id_token: id_token(nonce: params["nonce"]))
+
+    travel 11.minutes do
+      get auth_callback_path, params: { code: "fake-code", state: params["state"] }
+    end
+
+    assert_response :unauthorized
+    assert_equal "Login expired, please try again", response.body
+    assert_not_requested :post, token_url # the code was never exchanged
+  end
+
   test "replay: the same callback works only once" do
     params = start_login
     stub_entra_token(id_token: id_token(nonce: params["nonce"]))

@@ -1,8 +1,23 @@
-<h1>Edit comment</h1>
-<%= form_with model: @comment do |form| %>
-  <% @comment.errors.full_messages.each do |message| %>
-    <p class="error"><%= message %></p>
+<div class="content-header">
+  <h2>Edit comment</h2>
+</div>
+
+<%= form_with model: @comment, class: "form-ui" do |form| %>
+  <% if @comment.errors.any? %>
+    <div class="form-errors">
+      <ul>
+        <% @comment.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
   <% end %>
-  <%= form.text_area :body, rows: 3 %>
-  <%= form.submit %>
+  <div class="form-group">
+    <%= form.label :body, "Comment" %>
+    <%= form.text_area :body, rows: 4 %>
+  </div>
+  <div class="form-buttons">
+    <%= form.submit %>
+    <%= link_to "Cancel", post_path(@comment.post), class: "button-link-plain" %>
+  </div>
 <% end %>

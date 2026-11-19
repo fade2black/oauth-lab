@@ -1,38 +1,54 @@
 <% resource = @post.status == "draft" ? :draft : :post %>
 <% owns_post = current_user.present? && current_user == @post.author %>
 
-<h1><%= @post.title %></h1>
-<p><small>by <%= @post.author.name %> · <%= @post.status %></small></p>
-<div><%= simple_format(@post.body) %></div>
+<div class="content-header">
+  <h2><%= @post.title %></h2>
+  <div class="action-links">
+    <% if can?(:write, resource, owner: owns_post) %>
+      <%= link_to "Edit", edit_post_path(@post), class: "action-link" %>
+    <% end %>
+    <% if @post.status == "draft" && can?(:publish, :draft, owner: owns_post) %>
+      <%= button_to "Publish", publish_post_path(@post), method: :patch, form: { class: "inline" } %>
+    <% end %>
+    <% if can?(:delete, resource, owner: owns_post) %>
+      <%= button_to "Delete", post_path(@post), method: :delete, class: "danger", form: { class: "inline" } %>
+    <% end %>
+  </div>
+</div>
 
-<% if can?(:write, resource, owner: owns_post) %>
-  <%= link_to "Edit", edit_post_path(@post) %>
-<% end %>
-<% if @post.status == "draft" && can?(:publish, :draft, owner: owns_post) %>
-  <%= button_to "Publish", publish_post_path(@post), method: :patch %>
-<% end %>
-<% if can?(:delete, resource, owner: owns_post) %>
-  <%= button_to "Delete", post_path(@post), method: :delete %>
-<% end %>
+<p class="post-meta">
+  by <%= @post.author.name %> ·
+  <span class="pill <%= @post.status == "draft" ? "pill-off" : "pill-on" %>"><%= @post.status %></span>
+</p>
+<div class="post-body"><%= simple_format(@post.body) %></div>
 
-<h2>Comments</h2>
+<div class="content-delimeter">
+  <h3>Comments</h3>
+</div>
 <% @post.comments.order(created_at: :asc).each do |comment| %>
   <% owns_comment = current_user.present? && current_user == comment.user %>
   <div class="comment">
     <p><%= comment.body %></p>
-    <small>by <%= comment.user.name %></small>
-    <% if can?(:write, :comment, owner: owns_comment) %>
-      <%= link_to "Edit", edit_comment_path(comment) %>
-    <% end %>
-    <% if can?(:delete, :comment, owner: owns_comment) %>
-      <%= button_to "Delete", comment_path(comment), method: :delete %>
-    <% end %>
+    <span class="muted">by <%= comment.user.name %></span>
+    <div class="actions">
+      <% if can?(:write, :comment, owner: owns_comment) %>
+        <%= link_to "Edit", edit_comment_path(comment), class: "button-link-plain" %>
+      <% end %>
+      <% if can?(:delete, :comment, owner: owns_comment) %>
+        <%= button_to "Delete", comment_path(comment), method: :delete, class: "danger button-small", form: { class: "inline" } %>
+      <% end %>
+    </div>
   </div>
 <% end %>
 
 <% if can?(:create, :comment) %>
-  <%= form_with model: Comment.new, url: post_comments_path(@post) do |form| %>
-    <%= form.text_area :body, rows: 3, placeholder: "Write a comment…" %>
-    <%= form.submit "Post comment" %>
+  <%= form_with model: Comment.new, url: post_comments_path(@post), class: "form-ui" do |form| %>
+    <div class="form-group">
+      <%= form.label :body, "Add a comment" %>
+      <%= form.text_area :body, rows: 3, placeholder: "Write a comment…" %>
+    </div>
+    <div class="form-buttons">
+      <%= form.submit "Post comment" %>
+    </div>
   <% end %>
 <% end %>

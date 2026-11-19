@@ -405,3 +405,176 @@ first login now creates the user with `["reader", "author"]` (in
 unchanged, and an admin can still remove `author` from an account. Existing
 accounts are not changed by the migration. Full suite: 111 runs, 368
 assertions, 0 failures.
+
+## Entry #10 - 18 Nov, 2026 - Restyle, and the first finding at the baseline gate
+
+**Restyle.** The light theme and the separate navy admin theme were replaced
+with a dark dashboard theme adapted from an earlier project of ours
+(`variables.css`, `content.css`, `form.css`, `login.css`). The original used
+Google Fonts and the Font Awesome icon font from a content delivery network;
+both were dropped, because the Content Security Policy allows styles and
+fonts only from our own origin (`'self'`). Fonts now use the system font
+stack, and the flash-message icons are plain Unicode characters. Admin pages
+keep a visual difference through an amber accent instead of a separate theme.
+No Ruby code changed.
+
+**Finding: vulnerable Puma at the baseline gate.** Before tagging
+`baseline-clean` (then plan step 8, now step 11), the gate ran the tests, RuboCop, Brakeman,
+and `bundler-audit`. The first three were clean, but `bundler-audit` reported
+seven advisories against Puma 8.0.2, the web server that runs the app:
+
+| Advisory | What it allows |
+|---|---|
+| GHSA-x646-wp7c-h9mg | A client that stops reading a TLS or file response holds a worker thread indefinitely. |
+| GHSA-xw3h-pgr9-3vg7 | The reactor blocks on `100 Continue` writes to a client that stops reading, which stalls other connections. |
+| GHSA-m5xw-3hrw-qcmf | A slow client can keep other connections open past their timeout. |
+| GHSA-jm4r-w4xx-qxw7 | A graceful shutdown waits indefinitely on request bodies that arrive very slowly. |
+| GHSA-rf6g-xhmp-gm7v | When file descriptors run out, the accept loop retries without pausing and floods the log. |
+| GHSA-r885-m39c-939g | A `ssl_cipher_filter` value containing `+` is decoded to a wider cipher list than intended. |
+| GHSA-86xc-wrr9-xmmq | `pumactl` does not verify the TLS identity of a control server. |
+
+(GHSA is a GitHub Security Advisory identifier.) Most are denial-of-service
+issues, which matter for a public internet-facing app. The advisory database
+did not rate their severity.
+
+**Decision.** A baseline tagged "clean" must not ship a dependency with known
+advisories, so the tag waits for the fix. All seven are fixed from Puma
+8.0.3 onward. Puma was upgraded to 8.1.2 (the newest release, and no other
+gem changed in `Gemfile.lock`); `bundler-audit` then reported no
+vulnerabilities and the full suite stayed green.
+
+**Lesson.** The dependency scan caught a problem that tests, style checks,
+and static analysis could not, because the vulnerable code is in a gem, not in
+our code. This is the case the CI dependency-scanning job (planned for Stage
+B and Phase 5) exists for: the gem was safe when added and became vulnerable
+later, when the advisories were published.
+
+## Entry #11 - 18 Nov, 2026 - Review of the app against the requirements and threat model
+
+Before tagging the baseline, the code was read side by side with
+`docs/security-requirements.md` and `docs/threat-model.md`. The core controls
+matched: the permission matrix, the OpenID Connect login checks, the API-token
+checks, hashed client secrets, CSRF protection, security headers, and log
+filtering. The review found three gaps in the code, several mismatches in the
+documents, and three missing features.
+
+**Code gaps (all fixed, each with a test that failed before the fix).**
+
+| # | Requirement | Gap | Fix |
+|---|---|---|---|
+| F1 | AUTHZ-3 (draft privacy) | `CommentsController#create` did not check that the commenter could read the post, so a reader who guessed a draft's id could attach a comment to another user's private draft (an IDOR, threat A2). | The action now requires `read` on the post (draft or published) before `create` on the comment. |
+| F2 | AUTHN-11 (brute-force resistance) | `/oauth/token` was rate-limited on the combined key `ip:client_id`, so one IP could make 10 guesses per minute for every client id it tried, and many IPs could each make 10 against one client id. | Two independent limits: 10 per minute per source IP and 10 per minute per client id. |
+| F3 | AUTHN-2 (per-login secrets expire within 10 minutes) | `state`, `nonce`, and the PKCE code verifier lived as long as the session (60 minutes). | The login records its start time; a callback after 10 minutes is refused before the code is exchanged. |
+
+All three passed every existing test, because the tests checked the cases
+the code was written for, not the requirement's full wording. Reading the
+requirement next to the code found them; this is the kind of finding the
+Phase 3 manual review is meant to produce.
+
+**Document mismatches (corrected).**
+- The matrix lacked `author | read | draft | own`, which the code has and
+  AUTHZ-3 implies; under default-deny the matrix must list every grant.
+- The matrix gave `author | create | draft` the scope `own`, while the code
+  uses `any`. A new draft has no owner until it is created, so the scope is
+  "not applicable" (`-`), the same as `reader | create | comment`.
+- The threat model listed entry point E3 as `POST /comments` (the real route
+  is `POST /posts/:id/comments`) and E5's user as "editor" (authors create
+  and publish posts; editors only edit published ones). Threat A2 now also
+  covers commenting on a draft.
+- `CLAUDE.md` still described the app as login-only with a smoke-test model,
+  and said PostgreSQL was being migrated to.
+- The application overview said the public "leaves comments" (anonymous
+  visitors are read-only; only logged-in readers comment), and its
+  architecture diagram said Entra's ID token carries a role. Roles live only
+  in our database; Entra supplies identity (`oid`, `tid`) and nothing that
+  grants permissions.
+
+**Missing features (decision: build them).** The threat model and overview
+describe post search (A6, SQL injection), a server-fetched featured-image URL
+(A3, SSRF), and Markdown rendered through `redcarpet` and `sanitize` (A7,
+stored XSS), but none existed. Removing them from the documents was the
+alternative, but the vulnerable fork needs these surfaces to seed SQL
+injection, SSRF, and XSS, so they were added to the plan as Stage A steps 8
+to 10, before the tag.
+
+**Deferred to Stage B (deployment).** No `Dockerfile` yet (DEP-5, DEPLOY-3);
+no production `config.hosts` allowlist (DEPLOY-6); no shared production cache
+store, without which sessions and rate-limit counters would not be shared
+between containers; the JWT signing key is in Rails credentials rather than
+Key Vault, so rotating it needs a redeploy (SEC-2, SEC-4, SEC-6); gitleaks,
+the CI dependency scan, and Dependabot do not exist yet (SEC-1, DEP-2, DEP-3).
+These are now named in plan steps 13, 15, and 16.
+
+**Left as is.** An anonymous visitor who posts a comment is redirected to
+the home page rather than given 403; that is an authentication failure (not
+logged in), not an authorization one. AUTHZ-1 asks for tests of every role
+against every endpoint; the suite covers the important combinations but not
+the full grid, which is a candidate for the Phase 3 review.
+
+Full suite after the fixes: 115 runs, 388 assertions, 0 failures;
+`bin/rubocop` and `bin/brakeman` clean.
+
+## Entry #12 - 18 Nov, 2026 - Move from Azure and Entra ID to AWS and Cognito
+
+**Decision.** The deployment target moved from Azure to AWS, and the human
+identity provider from Microsoft Entra ID to an Amazon Cognito user pool. The
+reason is practical: the user has hands-on experience with AWS
+(CodePipeline, Secrets Manager) and none with Azure, and an unfamiliar cloud
+would have made the deployment, hardening, and monitoring phases slow and
+error-prone. The instructor agreed that AWS is acceptable. AWS services are
+used wherever one fits, so the pipeline, runtime, secrets, logs, and audit
+trail all come from one provider and one set of permissions (IAM).
+
+**What stays the same.** The login flow is unchanged: OpenID Connect
+authorization code flow with PKCE, `state` and `nonce` bound to the
+server-side session, ID-token validation, session reset on login, and logout
+at the identity provider. Every AUTHN requirement keeps its meaning. The
+machine API (`/oauth/token`, our own RS256 tokens) never depended on Entra and
+does not change.
+
+**What changes in the app (plan step 8).**
+
+| Before (Entra ID) | After (Cognito) |
+|---|---|
+| Users keyed by `oid` + `tid` | Users keyed by `sub` + `iss`: the pool's permanent user id and the pool itself |
+| `tid` must equal our tenant | `iss` must equal our user pool, `aud` our app client, and `token_use` must be `id`, so an access token is never accepted as an ID token |
+| Microsoft's `end_session_endpoint` | Cognito's `/logout` endpoint with `client_id` and `logout_uri` |
+| MFA and lockout from the Entra tenant | MFA and threat protection configured on the user pool |
+
+Existing local users carry Entra ids and won't match Cognito users, so the
+local development data is reset during the switch. The `main` branch and the
+`vuln/login-csrf-unbound-state` example stay on Entra; the example is redone
+on Cognito in Stage C.
+
+**The AWS stack.**
+
+| Need | AWS service |
+|---|---|
+| Pipeline | CodePipeline, with CodeBuild running tests, Brakeman, `bundler-audit`, gitleaks, and the image build |
+| Images | ECR (Elastic Container Registry) with image scanning |
+| Runtime | ECS (Elastic Container Service) on Fargate, chosen over App Runner because it allows a non-root user, a read-only filesystem, and dropped Linux capabilities (DEPLOY-3) |
+| HTTPS and domain | Application Load Balancer with an ACM certificate for `litepress.bayram.link`; the domain is already in Route 53, so certificate validation is automatic |
+| Database | RDS for PostgreSQL in private subnets |
+| Secrets | Secrets Manager (Cognito client secret, database password, JWT signing key) |
+| Logs, alarms, alerts | CloudWatch and SNS |
+| Audit of the cloud account | CloudTrail |
+
+The source code stays on GitHub, because AWS no longer offers CodeCommit to
+new customers; CodePipeline reads it through AWS CodeConnections, and
+Dependabot keeps working.
+
+**Document changes.** The requirements now name Cognito and the AWS services
+(AUTHN-1, -4, -5, -6; SEC-2, -4; MON-4, -5; DEP-5; DEPLOY-1, -2, -4) and gain
+two requirements for the cloud itself: MON-6 (CloudTrail records every change
+to the account) and DEPLOY-8 (least-privilege IAM roles, no wildcard actions,
+no database open to the internet). The threat model gains entry point E9 (the
+repository and the pipeline), a delivery-pipeline trust boundary, AWS IAM
+roles as a sensitive asset, and threat A10 (cloud and pipeline
+misconfiguration). The SSRF threat A3 now names the ECS task metadata
+endpoint, which on Fargate hands out the task's AWS credentials. The plan
+gains step 8 (the login switch), and Stage C now seeds AWS-specific bugs
+(secrets in `buildspec.yml`, over-broad IAM roles, an open database security
+group, CloudTrail turned off) in place of GitHub Actions ones.
+
+Until step 8 is done, the documents describe Cognito while the code still
+uses Entra.

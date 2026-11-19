@@ -1,6 +1,8 @@
 require "net/http"
 
 class SessionsController < ApplicationController
+  LOGIN_LIFETIME = 10.minutes
+
   # POST /login: start the login (step 5)
   def create
     # state: checked in the callback, to make sure this browser started this login
@@ -12,7 +14,8 @@ class SessionsController < ApplicationController
 
     # Stored on the server. The browser only holds the session ID cookie.
     # `allow_other_host: true` is needed because Rails blocks redirects to other domains by default.
-    session[:oauth] = { "state" => state, "nonce" => nonce, "code_verifier" => code_verifier }
+    session[:oauth] = { "state" => state, "nonce" => nonce, "code_verifier" => code_verifier,
+                        "started_at" => Time.now.to_i }
 
     redirect_to authorization_url(state:, nonce:, code_verifier:), allow_other_host: true
   end
@@ -31,6 +34,11 @@ class SessionsController < ApplicationController
     unless oauth && params[:state].present? &&
            ActiveSupport::SecurityUtils.secure_compare(params[:state], oauth["state"])
       return render plain: "Invalid state", status: :unauthorized
+    end
+
+    # The login values are good for 10 minutes only (AUTHN-2).
+    if Time.now.to_i - oauth["started_at"].to_i > LOGIN_LIFETIME.to_i
+      return render plain: "Login expired, please try again", status: :unauthorized
     end
 
     tokens = exchange_code(params[:code], oauth["code_verifier"])

@@ -1,11 +1,15 @@
-<h1>New API client</h1>
+<div class="content-header">
+  <h2>New API client</h2>
+</div>
 
-<%= form_with model: ApiClient.new, url: admin_api_clients_path do |form| %>
-  <div class="field">
+<%= form_with model: ApiClient.new, url: admin_api_clients_path, class: "form-ui" do |form| %>
+  <div class="form-group">
     <%= form.label :role %>
     <%= form.select :role, User::ROLES %>
+    <p class="form-hint">An API client holds exactly one role.</p>
   </div>
-  <%= form.submit "Create client" %>
+  <div class="form-buttons">
+    <%= form.submit "Create client" %>
+    <%= link_to "Cancel", admin_api_clients_path, class: "button-link-plain" %>
+  </div>
 <% end %>
-
-<p><%= link_to "Back to API clients", admin_api_clients_path %></p>

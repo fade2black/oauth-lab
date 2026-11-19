@@ -1,25 +1,46 @@
-<h1>Posts</h1>
-
-<% if can?(:create, :draft) %>
-  <%= link_to "New post", new_post_path %>
-<% end %>
+<div class="content-header">
+  <h2>Posts</h2>
+  <% if can?(:create, :draft) %>
+    <div class="action-links">
+      <%= link_to "New post", new_post_path, class: "action-link" %>
+    </div>
+  <% end %>
+</div>
 
 <% if @drafts.any? %>
-  <h2>My drafts</h2>
-  <ul>
-    <% @drafts.each do |post| %>
-      <li><%= link_to post.title, post_path(post) %></li>
-    <% end %>
-  </ul>
+  <div class="content-delimeter">
+    <h3>My drafts</h3>
+  </div>
+  <table>
+    <tbody>
+      <% @drafts.each do |post| %>
+        <tr>
+          <td><%= link_to post.title, post_path(post) %></td>
+          <td class="muted"><%= post.updated_at.to_date %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
 <% end %>
 
-<h2>Published</h2>
+<div class="content-delimeter">
+  <h3>Published</h3>
+</div>
 <% if @posts.any? %>
-  <ul>
-    <% @posts.each do |post| %>
-      <li><%= link_to post.title, post_path(post) %> — <small><%= post.author.name %></small></li>
-    <% end %>
-  </ul>
+  <table>
+    <thead>
+      <tr><th>Title</th><th>Author</th><th>Date</th></tr>
+    </thead>
+    <tbody>
+      <% @posts.each do |post| %>
+        <tr>
+          <td><%= link_to post.title, post_path(post) %></td>
+          <td><%= post.author.name %></td>
+          <td class="muted"><%= post.created_at.to_date %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
 <% else %>
-  <p>No posts yet.</p>
+  <p class="muted">No posts yet.</p>
 <% end %>

@@ -1,21 +1,34 @@
-<h1>Edit user</h1>
-<p class="muted"><%= @user.name %> · <%= @user.email %></p>
+<div class="content-header">
+  <h2>Edit user</h2>
+</div>
 
-<%= form_with model: @user, url: admin_user_path(@user) do |form| %>
-  <% @user.errors.full_messages.each do |message| %>
-    <p class="error"><%= message %></p>
+<table class="info-table">
+  <tr><th>Name</th><td><%= @user.name %></td></tr>
+  <tr><th>Email</th><td><%= @user.email %></td></tr>
+</table>
+
+<%= form_with model: @user, url: admin_user_path(@user), class: "form-ui form-section" do |form| %>
+  <% if @user.errors.any? %>
+    <div class="form-errors">
+      <ul>
+        <% @user.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
   <% end %>
-  <fieldset class="field">
+  <fieldset class="form-group form-options">
     <legend>Roles</legend>
     <%= form.collection_check_boxes :roles, User::ROLES, :itself, :itself do |box| %>
       <label class="role-option"><%= box.check_box %> <%= box.text %></label>
     <% end %>
   </fieldset>
-  <div class="field inline">
-    <%= form.check_box :active %>
-    <%= form.label :active, "Account active" %>
+  <fieldset class="form-group form-options">
+    <legend>Status</legend>
+    <label class="role-option"><%= form.check_box :active %> Account active</label>
+  </fieldset>
+  <div class="form-buttons">
+    <%= form.submit "Save" %>
+    <%= link_to "Cancel", admin_users_path, class: "button-link-plain" %>
   </div>
-  <%= form.submit "Save" %>
 <% end %>
-
-<p><%= link_to "Back to users", admin_users_path %></p>

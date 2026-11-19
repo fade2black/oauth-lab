@@ -25,6 +25,28 @@ class CommentsTest < ActionDispatch::IntegrationTest
     assert_redirected_to post_record
   end
 
+  test "nobody can comment on another user's draft (AUTHZ-3)" do
+    author = User.create!(oid: "carol", tid: tenant_id, roles: [ "author" ])
+    draft = Post.create!(title: "Secret draft", body: "body", author: author, status: "draft")
+    log_in_as("alice") # reader + author, but not the draft's owner
+
+    post post_comments_path(draft), params: { comment: { body: "found it" } }
+
+    assert_response :forbidden
+    assert_not Comment.exists?(body: "found it")
+  end
+
+  test "an author can comment on their own draft" do
+    log_in_as("alice")
+    alice = User.find_by!(oid: "alice", tid: tenant_id)
+    draft = Post.create!(title: "My draft", body: "body", author: alice, status: "draft")
+
+    post post_comments_path(draft), params: { comment: { body: "note to self" } }
+
+    assert_redirected_to draft
+    assert Comment.exists?(body: "note to self")
+  end
+
   test "a non-reader role cannot comment" do
     User.create!(oid: "bob", tid: tenant_id, roles: [ "author" ]) # pre-existing role survives login
     log_in_as("bob")

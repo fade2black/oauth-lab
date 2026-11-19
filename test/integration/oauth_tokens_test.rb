@@ -34,15 +34,28 @@ class OauthTokensTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
-  test "the token endpoint is rate-limited per client id and source IP" do
-    client, secret = ApiClient.issue!(role: "reader")
-
-    10.times do
-      post oauth_token_path, params: { client_id: client.client_id, client_secret: secret }
-      assert_response :success
+  test "one source IP is limited even when it tries a different client id each time" do
+    10.times do |i|
+      post oauth_token_path, params: { client_id: "guess-#{i}", client_secret: "x" }
+      assert_response :unauthorized
     end
 
-    post oauth_token_path, params: { client_id: client.client_id, client_secret: secret }
+    post oauth_token_path, params: { client_id: "guess-10", client_secret: "x" }
+    assert_response :too_many_requests
+  end
+
+  test "one client id is limited even when requests come from different IPs" do
+    client, secret = ApiClient.issue!(role: "reader")
+
+    10.times do |i|
+      post oauth_token_path, params: { client_id: client.client_id, client_secret: "wrong" },
+                             env: { "REMOTE_ADDR" => "203.0.113.#{i + 1}" }
+      assert_response :unauthorized
+    end
+
+    # Even the right secret is refused now, from yet another IP.
+    post oauth_token_path, params: { client_id: client.client_id, client_secret: secret },
+                           env: { "REMOTE_ADDR" => "203.0.113.99" }
     assert_response :too_many_requests
   end
 end

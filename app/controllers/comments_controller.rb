@@ -4,6 +4,11 @@ class CommentsController < ApplicationController
   before_action :set_comment, only: %i[edit update destroy]
 
   def create
+    # The commenter must be able to read the post first, so nobody can attach
+    # a comment to another user's draft by guessing its id (AUTHZ-3).
+    authorize! :read, post_resource_name, owner: @post.author == current_user
+    return if performed?
+
     authorize! :create, :comment
     return if performed?
 
@@ -48,6 +53,10 @@ class CommentsController < ApplicationController
 
   def set_comment
     @comment = Comment.find(params[:id])
+  end
+
+  def post_resource_name
+    @post.status == "draft" ? :draft : :post
   end
 
   def owns_comment?

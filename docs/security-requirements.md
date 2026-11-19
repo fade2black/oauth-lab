@@ -41,7 +41,8 @@ Scope column: `own` = only when the principal is the owner/author of the item;
 | reader | create | comment | - | post a new comment |
 | reader | write | comment | own | edit their own comment |
 | reader | delete | comment | own | delete their own comment |
-| author | create | draft | own | start a new draft |
+| author | read | draft | own | read their own draft |
+| author | create | draft | - | start a new draft (the author becomes its owner) |
 | author | write | draft | own | edit their own draft |
 | author | delete | draft | own | delete their own draft |
 | author | publish | draft | own | publish their own draft (it becomes a post) |
@@ -77,11 +78,11 @@ Scope column: `own` = only when the principal is the owner/author of the item;
   and is written to the application log with the role, action, and resource.
 
 ## Authentication
-Human login is delegated to Entra ID (OIDC) but machine access uses client
-credentials. These requirements address threats A4 (JWT forgery) and A8 (login CSRF / account takeover).
+Human login is delegated to an Amazon Cognito user pool (OIDC) but machine
+access uses client credentials. These requirements address threats A4 (JWT forgery) and A8 (login CSRF / account takeover).
 
-- **AUTHN-1 (no passwords held).** All human authentication is delegated to Entra
-  ID via the OIDC authorization-code flow with PKCE. The application never receives, handles,
+- **AUTHN-1 (no passwords held).** All human authentication is delegated to the
+  Amazon Cognito user pool via the OIDC authorization-code flow with PKCE. The application never receives, handles,
   or stores a user password.
 - **AUTHN-2 (per-login secrets).** `state`, `nonce`, and the PKCE `code_verifier`
   are generated fresh per login, stored server-side, used once, and expire within
@@ -89,12 +90,14 @@ credentials. These requirements address threats A4 (JWT forgery) and A8 (login C
 - **AUTHN-3 (callback binding).** The callback rejects any `state` not bound to
   the requesting browser's own session (no shared-cache lookup by `state`).
 - **AUTHN-4 (ID-token validation).** Before any session is created, the ID token
-  is validated for signature (Entra JWKS), `iss`, `aud`, `exp`, and `nonce`. `tid`
-  must equal the configured tenant.
-- **AUTHN-5 (stable identity).** Users are identified by `oid`+`tid`, never by
+  is validated for signature (the user pool's JWKS), `iss`, `aud`, `exp`, and
+  `nonce`. `iss` must equal our own user pool, `aud` our own app client, and
+  `token_use` must be `id` (so an access token is never accepted as an ID token).
+- **AUTHN-5 (stable identity).** Users are identified by `sub`+`iss` (the user
+  pool's permanent user id and the pool itself), never by
   `email` or any other mutable claim.
 - **AUTHN-6 (session fixation).** The session id is rotated on login
-  (`reset_session`). Logout clears the app session and triggers Entra logout.
+  (`reset_session`). Logout clears the app session and triggers Cognito logout.
 - **AUTHN-7 (session cookie).** The session cookie is `Secure`, `HttpOnly`,
   `SameSite=Lax`, with a 60-minute idle timeout.
 - **AUTHN-8 (machine auth).** API clients authenticate via the client-credentials
@@ -115,15 +118,15 @@ These requirements address threat A5 (secret exposure).
 - **SEC-1 (no secrets in repo).** No secret is ever committed. Enforced by a
   gitleaks pre-commit hook and a gitleaks continuous-integration (CI) job that fails the build on any
   detection.
-- **SEC-2 (managed secret store).** Production secrets (Entra client secret,
-  database credentials, JWT signing key) live in Azure Key Vault and are injected
-  as environment at runtime; never baked into the image or the repository.
+- **SEC-2 (managed secret store).** Production secrets (Cognito app client secret,
+  database credentials, JWT signing key) live in AWS Secrets Manager and are
+  injected into the ECS task at runtime; never baked into the image or the repository.
 - **SEC-3 (hashed client secrets).** API client secrets are high-entropy random
   values stored only as SHA-256 hashes, compared in constant time; the plaintext
   is shown exactly once at creation and never again.
-- **SEC-4 (signing key).** The RS256 JWT signing private key is held in Key Vault,
+- **SEC-4 (signing key).** The RS256 JWT signing private key is held in AWS Secrets Manager,
   never leaves the server process, and is rotatable without code changes.
-- **SEC-5 (app credentials).** Non-Key-Vault config uses Rails encrypted
+- **SEC-5 (app credentials).** Configuration outside Secrets Manager uses Rails encrypted
   credentials; the master key is never committed (`/config/*.key` git-ignored).
 - **SEC-6 (rotation & revocation).** Client secrets have an expiry and can be
   rotated; API clients can be revoked; the signing key can be rotated. All take
@@ -153,10 +156,13 @@ These requirements let the team detect attacks and outages early.
 - **MON-3 (alerting).** An alert fires when a monitored signal crosses a defined
   threshold, for example when failed logins or 403 responses exceed a set number
   per minute, because that pattern suggests an attack in progress.
-- **MON-4 (centralized).** Logs and metrics are shipped to a central store so
+- **MON-4 (centralized).** Logs and metrics are shipped to Amazon CloudWatch so
   they survive container restarts and support later investigation.
-- **MON-5 (delivery).** Alerts reach an on-call channel within a defined time so a
-  responder can act.
+- **MON-5 (delivery).** Alerts reach an on-call channel through Amazon SNS within
+  a defined time so a responder can act.
+- **MON-6 (cloud audit trail).** AWS CloudTrail is enabled for the account and
+  records every change to the cloud resources, so a change to an IAM role,
+  security group, or secret can be traced to who made it and when.
 
 ## Dependency management
 These requirements address threat A9 (OWASP category Vulnerable and Outdated
@@ -172,23 +178,25 @@ Components).
 - **DEP-4 (review).** Before a new dependency is added, the team reviews its
   source, maintenance status, and licence.
 - **DEP-5 (base image).** The base Docker image is pinned to a specific patched
-  version, and an image scanner runs in the continuous-integration pipeline.
+  version, and an image scanner (Amazon ECR image scanning) checks every pushed image.
 
 ## Deployment
-These requirements harden the public deployment on Azure (OWASP category Security
+These requirements harden the public deployment on AWS (OWASP category Security
 Misconfiguration).
 
 - **DEPLOY-1 (HTTPS only).** The application is served only over HTTPS. Plain HTTP
   is redirected to HTTPS, and the server sets HTTP Strict Transport Security
-  (HSTS) so browsers refuse plain HTTP.
-- **DEPLOY-2 (secrets at runtime).** Production secrets are injected from Azure
-  Key Vault at runtime. No secret is baked into the image or the repository.
+  (HSTS) so browsers refuse plain HTTP. HTTPS ends at the Application Load
+  Balancer with an AWS Certificate Manager (ACM) certificate for
+  `litepress.bayram.link`.
+- **DEPLOY-2 (secrets at runtime).** Production secrets are injected from AWS
+  Secrets Manager at runtime. No secret is baked into the image or the repository.
 - **DEPLOY-3 (least privilege container).** The container runs as a non-root user
   with a read-only filesystem wherever possible and drops Linux capabilities it
   does not need.
-- **DEPLOY-4 (database isolation).** The database is not reachable from the public
-  internet and accepts only TLS connections from the application using a
-  least-privilege role.
+- **DEPLOY-4 (database isolation).** The database (Amazon RDS) sits in private
+  subnets, is not reachable from the public internet, and accepts only TLS
+  connections from the application using a least-privilege role.
 - **DEPLOY-5 (security headers).** Every response carries a Content-Security-Policy
   and the `X-Frame-Options`, `Referrer-Policy`, and `X-Content-Type-Options`
   headers.
@@ -197,3 +205,7 @@ Misconfiguration).
 - **DEPLOY-7 (reproducible releases).** Each release is built as a pinned image in
   the continuous-integration pipeline and tagged so it traces back to a single
   commit.
+- **DEPLOY-8 (least-privilege cloud roles).** Every IAM (Identity and Access
+  Management) role - for CodeBuild, CodePipeline, and the ECS task - grants only
+  the actions and resources it needs; no role uses a wildcard `"Action": "*"`,
+  and no security group opens the database to the internet.

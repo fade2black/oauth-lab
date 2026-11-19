@@ -1,7 +1,20 @@
-<h1>OAuth Lab</h1>
-
 <% if current_user %>
-  <p>Logged in as <strong><%= current_user["name"] %></strong> (<%= current_user["email"] %>)</p>
+  <div class="content-header">
+    <h2>Welcome</h2>
+    <div class="action-links">
+      <%= link_to "Posts", posts_path, class: "action-link" %>
+    </div>
+  </div>
+  <p class="muted">Logged in as <strong><%= current_user.name %></strong> (<%= current_user.email %>)</p>
 <% else %>
-  <%= button_to "Log in with Microsoft", login_path %>
+  <div class="login-container">
+    <div class="login-form">
+      <span class="app-name">Litepress</span>
+      <p class="message">Sign in with your work account to comment and write posts.</p>
+      <div class="login-form-buttons">
+        <%= button_to "Log in with Microsoft", login_path, class: "login-button" %>
+      </div>
+      <p class="muted login-alt">Or <%= link_to "read the published posts", posts_path %> without signing in.</p>
+    </div>
+  </div>
 <% end %>

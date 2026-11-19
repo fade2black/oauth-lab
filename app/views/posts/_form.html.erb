@@ -1,10 +1,23 @@
-<%= form_with model: @post do |form| %>
-  <% @post.errors.full_messages.each do |message| %>
-    <p class="error"><%= message %></p>
+<%= form_with model: @post, class: "form-ui" do |form| %>
+  <% if @post.errors.any? %>
+    <div class="form-errors">
+      <ul>
+        <% @post.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
   <% end %>
-  <%= form.label :title %>
-  <%= form.text_field :title %>
-  <%= form.label :body %>
-  <%= form.text_area :body, rows: 8 %>
-  <%= form.submit %>
+  <div class="form-group">
+    <%= form.label :title %>
+    <%= form.text_field :title %>
+  </div>
+  <div class="form-group">
+    <%= form.label :body %>
+    <%= form.text_area :body, rows: 12 %>
+  </div>
+  <div class="form-buttons">
+    <%= form.submit %>
+    <%= link_to "Cancel", @post.persisted? ? post_path(@post) : posts_path, class: "button-link-plain" %>
+  </div>
 <% end %>

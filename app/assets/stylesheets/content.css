@@ -1,0 +1,398 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--font-size);
+  line-height: 1.5;
+  color: var(--body-text-color);
+  background: var(--body-bkg-color);
+}
+
+input,
+select,
+textarea,
+button,
+label {
+  font-family: inherit;
+}
+
+a {
+  color: var(--link-color);
+}
+
+a:hover {
+  color: #f3f4f6;
+}
+
+/* Header */
+
+.header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  height: var(--header-height);
+  padding: 0 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--chrome-bkg-color);
+  border-bottom: 1px solid var(--border-color);
+  color: #ddd;
+}
+
+.app-name {
+  font-weight: bold;
+  text-transform: uppercase;
+  color: #ddd;
+  text-decoration: none;
+}
+
+.header-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted-color);
+}
+
+.header-button {
+  height: auto;
+  padding: 8px 12px;
+  font-size: 14px;
+  color: var(--muted-color);
+  background-color: #1f2937;
+  border-radius: 4px;
+}
+
+.header-button:hover {
+  color: #fff;
+  background-color: var(--input-bkg-color);
+}
+
+/* Sidebar */
+
+.sidebar {
+  position: fixed;
+  top: var(--header-height);
+  left: 0;
+  z-index: 999;
+  width: var(--sidebar-width);
+  height: calc(100vh - var(--header-height));
+  padding: 20px 20px 0;
+  overflow-y: auto;
+  background: var(--chrome-bkg-color);
+  color: var(--muted-color);
+}
+
+.sidebar ul {
+  list-style: none;
+}
+
+.sidebar li {
+  padding-top: 15px;
+  margin-bottom: 10px;
+}
+
+.sidebar a {
+  font-size: 14px;
+  color: var(--muted-color);
+  text-decoration: none;
+}
+
+.sidebar a:hover {
+  color: #fff;
+}
+
+.sidebar-heading {
+  margin-top: 25px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Main content */
+
+.main-content-wrapper {
+  margin-top: var(--header-height);
+  margin-left: var(--sidebar-width);
+  min-height: calc(100vh - var(--header-height));
+}
+
+
+.content-area {
+  padding: 20px;
+  max-width: 1100px;
+}
+
+.content-header,
+.content-delimeter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.content-header {
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+}
+
+.content-delimeter {
+  margin-top: 40px;
+  margin-bottom: 10px;
+  padding-bottom: 12px;
+}
+
+.content-header h2,
+.content-delimeter h2 {
+  font-size: 18px;
+  text-transform: uppercase;
+}
+
+.content-delimeter h3 {
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.action-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Admin pages get an amber accent so they are never confused with the public site. */
+
+body.admin .header {
+  border-bottom: 2px solid var(--admin-accent-color);
+}
+
+.admin-banner {
+  display: inline-block;
+  margin-bottom: 15px;
+  padding: 2px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--chrome-bkg-color);
+  background: var(--admin-accent-color);
+  border-radius: 4px;
+}
+
+/* Flash messages (Rails uses "notice" for success and "alert" for errors). */
+
+.flash {
+  position: relative;
+  margin-bottom: 20px;
+  padding: 12px 16px 12px 40px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background-color: var(--body-bkg-color);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.flash::before {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+}
+
+.flash.notice,
+.flash.success {
+  border-color: var(--success-color);
+}
+
+.flash.notice::before,
+.flash.success::before {
+  content: "\2713";
+  color: var(--success-color);
+}
+
+.flash.alert,
+.flash.error {
+  border-color: var(--error-color);
+}
+
+.flash.alert::before,
+.flash.error::before {
+  content: "\2715";
+  color: var(--error-color);
+}
+
+.flash.warning {
+  border-color: var(--warning-color);
+}
+
+.flash.warning::before {
+  content: "\26A0";
+  color: var(--warning-color);
+}
+
+/* Tables */
+
+table {
+  width: 100%;
+  margin: 10px 0;
+  border: 1px solid var(--border-color);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+th {
+  padding: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+  color: #fff;
+  background-color: var(--chrome-bkg-color);
+  border-bottom: 1px solid var(--border-color);
+}
+
+td {
+  padding: 12px;
+  text-align: left;
+  color: var(--text-color);
+  border-bottom: 1px solid var(--border-color);
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.info-table th {
+  width: 125px;
+  font-weight: 500;
+  font-size: var(--font-size);
+  color: var(--text-color);
+  background-color: var(--panel-bkg-color);
+  vertical-align: top;
+}
+
+/* Posts and comments */
+
+.post-meta {
+  margin-bottom: 20px;
+  color: var(--muted-color);
+}
+
+.post-body {
+  max-width: 70ch;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--text-color);
+  white-space: pre-line;
+}
+
+.comment {
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  color: var(--text-color);
+  background: var(--panel-bkg-color);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.comment .muted {
+  display: block;
+  margin-top: 6px;
+}
+
+/* Small helpers */
+
+.muted {
+  color: var(--muted-color);
+}
+
+.small-text {
+  font-size: 0.72em;
+}
+
+.pill {
+  display: inline-block;
+  padding: 1px 8px;
+  font-size: 11px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+
+.pill-on {
+  color: var(--success-color);
+}
+
+.pill-off {
+  color: var(--error-color);
+}
+
+.role {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 1px 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-color);
+  background: var(--input-bkg-color);
+  border-radius: 4px;
+}
+
+.secret-box {
+  padding: 12px;
+  font-family: var(--font-mono);
+  word-break: break-all;
+  color: var(--admin-accent-color);
+  background: var(--chrome-bkg-color);
+  border: 1px dashed var(--admin-accent-color);
+  border-radius: 6px;
+}
+
+.error {
+  color: var(--error-color);
+}
+
+/* Narrow screens: the sidebar becomes a row of links under the header. */
+
+@media (max-width: 720px) {
+  .sidebar {
+    position: static;
+    width: auto;
+    height: auto;
+    margin-top: var(--header-height);
+    padding: 10px 16px;
+  }
+
+  .sidebar ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+
+  .sidebar li {
+    padding-top: 0;
+    margin-bottom: 0;
+  }
+
+  .sidebar-heading {
+    display: none;
+  }
+
+  .main-content-wrapper {
+    margin-left: 0;
+    margin-top: 0;
+  }
+
+  .content-area {
+    padding: 16px;
+  }
+}
