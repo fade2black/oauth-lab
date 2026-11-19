@@ -1,23 +1,26 @@
 # CodeBuild steps for the Litepress app pipeline:
 # 1. start a throw-away PostgreSQL for the tests;
-# 2. run bin/ci (RuboCop, bundler-audit, Brakeman, tests); any failure stops the build;
+# 2. run bin/ci (RuboCop, bundler-audit, Brakeman, tests) inside the same
+#    Ruby image the Dockerfile uses, so the checks run on exactly the
+#    production Ruby; any failure stops the build;
 # 3. build the image, push it to ECR, and tell the ECS deploy action which image to run.
 # ECR_REPOSITORY_URL is set by the CodeBuild project (infra/main/pipeline.tf).
 
 version: 0.2
 
 phases:
-  install:
-    runtime-versions:
-      ruby: 3.4
-
   pre_build:
     commands:
       - docker run -d --name postgres -p 5432:5432
           -e POSTGRES_USER=oauth_lab -e POSTGRES_PASSWORD=oauth_lab_dev_password
           public.ecr.aws/docker/library/postgres:17
       - until docker exec postgres pg_isready -U oauth_lab; do sleep 1; done
-      - bin/ci
+      - docker run --rm --network host -v "$PWD":/app -w /app
+          public.ecr.aws/docker/library/ruby:3.4.10-slim
+          bash -c "apt-get update -qq &&
+                   apt-get install -y --no-install-recommends build-essential git libpq-dev libyaml-dev pkg-config &&
+                   bundle install &&
+                   bin/ci"
 
   build:
     commands:
