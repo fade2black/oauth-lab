@@ -15,6 +15,8 @@ application is intended to be publicly accessible on the internet.
   `bundler-audit`, `rubocop` (dev/security tooling), `webmock` (tests).
 - **Packaging/deploy:** Docker image built by AWS CodeBuild and run on Amazon
   ECS (Fargate); docker compose for local development.
+- **Infrastructure as code:** OpenTofu (the open-source fork of Terraform)
+  defines every AWS resource; its state is kept in an encrypted S3 bucket.
 
 ## 3. Architecture
 
@@ -59,6 +61,11 @@ machine identity (API tokens).
 ## 4. Deployment model
 - **Local development only:** docker compose (PostgreSQL container) for a
   reproducible dev/test environment. Not used in production.
+- **Infrastructure:** every AWS resource is OpenTofu code in `infra/`. A
+  small `infra/bootstrap/` (state bucket, GitHub connection, pipelines and
+  their roles) is applied once by the administrator; everything else in
+  `infra/main/` is applied only by the infrastructure pipeline after a
+  reviewed plan.
 - **Production (AWS):** AWS CodePipeline takes the source from GitHub,
   AWS CodeBuild tests, scans, and builds the image and pushes it to Amazon ECR,
   and the pipeline deploys it to Amazon ECS on Fargate. An Application Load

@@ -85,7 +85,7 @@ Entery points to the application:
 | E6 | `POST /oauth/token` | API client | client_id/secret |
 | E7 | `/api/*` JSON endpoints | API client | **Bearer JWT**, JSON bodies |
 | E8 | admin panel | admin | user/role/client management input |
-| E9 | source repository and AWS CodePipeline/CodeBuild | developer (push), pipeline | code, `buildspec.yml`, `Dockerfile`, dependency lockfile |
+| E9 | source repository and AWS CodePipeline/CodeBuild | developer (push), pipeline | code, `buildspec.yml`, `Dockerfile`, OpenTofu code in `infra/`, dependency lockfile |
 
 ## 4. Sensitive assets
 What an attacker would want, and the property at risk - Confidentiality, Integrity, Availability (C/I/A):
@@ -98,6 +98,7 @@ What an attacker would want, and the property at risk - Confidentiality, Integri
 | API client secrets | C - stored hashed, leak enables client impersonation |
 | PostgreSQL credentials / Secrets Manager access | C, I, A - full data compromise |
 | AWS IAM roles and credentials (CodeBuild, CodePipeline, ECS task) | C, I, A - control of the pipeline or the running app |
+| OpenTofu state file (S3) | C, I - it can hold resource secrets, and tampering with it can make the next apply change or destroy real resources |
 | Unpublished drafts (blog posts in `draft` state) | C - draft leaks before it is published |
 | User personal data (name, email) | C - privacy / GDPR |
 
@@ -153,7 +154,7 @@ STRIDE categories (each the inverse of a security property): **S**poofing
 | A7 | **Stored XSS via Markdown** - a comment or post embeds script that runs in other users' browsers | T | E3, E5 | The application renders Markdown through an HTML sanitiser with an allowlist and sends a Content-Security-Policy, so injected scripts do not run. |
 | A8 | **Login CSRF / account takeover** - attacker fixes the victim's session to the attacker's identity, or reuses breached credentials | S | E2 | The application binds `state` and `nonce` to the browser session and delegates authentication to Cognito, whose user pool enforces multi-factor authentication and its threat-protection (compromised-credential and lockout) settings. |
 | A9 | **Dependency compromise** - a vulnerable or malicious gem introduces remote code execution | T, E | deps | A continuous-integration job runs `bundler-audit` and Dependabot against a pinned lockfile, and new dependencies are reviewed before being added. |
-| A10 | **Cloud and pipeline misconfiguration** - an over-broad IAM role, a secret written in `buildspec.yml` or the ECS task definition, a database security group open to the internet, or CloudTrail turned off lets an attacker who gets one foothold (for example through A3) take over the pipeline, the app, or the data without a trace | E, I, R | E9 | Every IAM role is least-privilege (DEPLOY-8), secrets come only from Secrets Manager (SEC-2), the database is private (DEPLOY-4), and CloudTrail records every change to the account (MON-6). |
+| A10 | **Cloud and pipeline misconfiguration** - an over-broad IAM role, a secret written in `buildspec.yml` or the ECS task definition, a database security group open to the internet, CloudTrail turned off, a readable or unencrypted OpenTofu state bucket, or a pipeline allowed to rewrite its own IAM roles lets an attacker who gets one foothold (for example through A3) take over the pipeline, the app, or the data without a trace | E, I, R | E9 | Every IAM role is least-privilege (DEPLOY-8), secrets come only from Secrets Manager (SEC-2), the database is private (DEPLOY-4), CloudTrail records every change to the account (MON-6), the state is encrypted and locked down (SEC-8), and infrastructure changes only through a scanned, reviewed plan that cannot touch the pipeline's own roles (DEPLOY-9). |
 
 ## 8. Scope note - baseline-covered vulnerability classes
 This threat model is **risk-driven and deliberately non-exhaustive**. Sections

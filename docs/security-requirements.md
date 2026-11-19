@@ -133,6 +133,14 @@ These requirements address threat A5 (secret exposure).
   effect without redeploying code.
 - **SEC-7 (no secrets in logs).** `config.filter_parameters` redacts secrets,
   tokens, and `code`; secrets never appear in logs or error output.
+- **SEC-8 (infrastructure state).** The OpenTofu state, which can hold
+  resource attributes including secrets, lives only in a dedicated S3 bucket
+  with versioning, server-side encryption, all public access blocked, and
+  locking, and is also encrypted by OpenTofu before it is written. Only the
+  administrator and the infrastructure pipeline's role can read it. It is
+  never committed. Where AWS can generate and hold a secret itself (for
+  example the RDS master password in Secrets Manager), it does, so the secret
+  never enters the state.
 
 ## Logging
 These requirements cover the application log (OWASP category Security Logging
@@ -209,3 +217,11 @@ Misconfiguration).
   Management) role - for CodeBuild, CodePipeline, and the ECS task - grants only
   the actions and resources it needs; no role uses a wildcard `"Action": "*"`,
   and no security group opens the database to the internet.
+- **DEPLOY-9 (infrastructure as code).** Every AWS resource is defined in
+  OpenTofu code in the repository, with pinned OpenTofu and provider versions
+  (`.terraform.lock.hcl` committed). Changes to `infra/main/` reach AWS only
+  through the infrastructure pipeline: an infrastructure-as-code scan and a
+  plan, a manual approval of that plan, and an apply of exactly the approved
+  plan. The pipeline cannot change `infra/bootstrap/`, which holds its own
+  roles, so it can never widen its own permissions. Nobody changes resources by
+  hand in the console, and a scheduled plan reports any drift.
