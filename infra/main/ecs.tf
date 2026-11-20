@@ -204,6 +204,8 @@ resource "aws_ecs_task_definition" "app" {
 
       environment = [
         { name = "RAILS_ENV", value = "production" },
+        # Read by config/environments/production.rb; "info" is also its default.
+        { name = "RAILS_LOG_LEVEL", value = "info" },
         { name = "DATABASE_HOST", value = aws_db_instance.main.address },
       ]
 
