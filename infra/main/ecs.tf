@@ -154,9 +154,31 @@ resource "aws_ecs_cluster" "main" {
   name = "litepress"
 }
 
+# The image tag the app pipeline (litepress) pushed last. The app pipeline
+# is the source of truth for the tag: its build writes the tag here after
+# each push (see buildspec.yml), and this file reads it, so the task
+# definition always names an image that exists in ECR. OpenTofu creates the
+# parameter once with "initial" and never changes the value afterwards.
+resource "aws_ssm_parameter" "image_tag" {
+  name  = "/litepress/image-tag"
+  type  = "String"
+  value = "initial"
+
+  lifecycle {
+    ignore_changes = [value]
+  }
+}
+
+# Read on every plan, even with -refresh=false, so the task definition
+# below always uses the tag the app pipeline wrote last.
+data "aws_ssm_parameter" "image_tag" {
+  name = aws_ssm_parameter.image_tag.name
+}
+
 # The task definition describes the container: image, size, environment,
-# secrets, and logging. The pipeline registers a new revision with each
-# new image; this one is only the starting point.
+# secrets, and logging. Both pipelines register revisions of it: OpenTofu
+# when this code or the image tag changes, and the app pipeline with each
+# new image. Both use the same settings and the same current image tag.
 resource "aws_ecs_task_definition" "app" {
   family                   = "litepress"
   requires_compatibilities = ["FARGATE"]
@@ -173,7 +195,7 @@ resource "aws_ecs_task_definition" "app" {
   container_definitions = jsonencode([
     {
       name      = "app"
-      image     = "${aws_ecr_repository.app.repository_url}:initial"
+      image     = "${aws_ecr_repository.app.repository_url}:${data.aws_ssm_parameter.image_tag.insecure_value}"
       essential = true
 
       portMappings = [
@@ -273,11 +295,8 @@ resource "aws_ecs_service" "app" {
     rollback = true
   }
 
-  # The pipeline deploys new task definition revisions; OpenTofu must not
-  # undo them.
-  lifecycle {
-    ignore_changes = [task_definition]
-  }
+  # No ignore_changes on task_definition: every change OpenTofu makes to
+  # the task definition (secrets, environment, size) reaches the service.
 
   depends_on = [aws_lb_listener.https]
 }
