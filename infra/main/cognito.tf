@@ -11,6 +11,22 @@ resource "aws_cognito_user_pool" "main" {
   username_attributes      = ["email"]
   auto_verified_attributes = ["email"]
 
+  # Sign-up asks for a display name. The app shows it as the author of posts
+  # and comments, so the email address is never shown publicly. Cognito
+  # cannot add a required attribute to an existing pool: changing this block
+  # replaces the pool, and with it all its users.
+  schema {
+    name                = "name"
+    attribute_data_type = "String"
+    required            = true
+    mutable             = true
+
+    string_attribute_constraints {
+      min_length = 1
+      max_length = 64
+    }
+  }
+
   password_policy {
     minimum_length                   = 12
     require_lowercase                = true

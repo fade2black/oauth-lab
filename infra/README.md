@@ -159,7 +159,7 @@ push a commit that changes `main/`.
 | `alb.tf` | The load balancer: HTTP redirects to HTTPS, TLS 1.2 and 1.3 only, access logs, and the DNS record that points the domain at it. |
 | `ecr.tf` | The image registry, with fixed tags and a vulnerability scan of every pushed image. |
 | `database.tf` | RDS PostgreSQL 17 in the private subnets, encrypted, with daily backups. AWS generates the master password and keeps it in Secrets Manager. |
-| `secrets.tf` | Three Secrets Manager entries: Rails' `secret_key_base` and the JWT signing key, which OpenTofu generates without ever writing them to the state, and the Cognito client secret. |
+| `secrets.tf` | Three Secrets Manager entries: Rails' `secret_key_base` and the JWT signing key, which OpenTofu generates without ever writing them to the state, and `litepress/cognito`, which holds the four Cognito settings (issuer, client id, client secret, login domain) as JSON. |
 | `ecs.tf` | The ECS cluster, task definition and service on Fargate, the execution role, the app log group, and the firewall rules between load balancer, containers and database. The app has no AWS permissions of its own. |
 | `monitoring.tf` | Email alerts through SNS, CloudWatch alarms on failed logins, HTTP 401 and 403 responses, server errors and unhealthy containers, a log bucket, and a CloudTrail trail that records every AWS API call. |
 | `pipeline.tf` | The app pipeline: Source (GitHub), Build (`buildspec.yml` at the repository root: tests and scanners, then the image), Deploy (ECS). |
@@ -181,11 +181,20 @@ master key. The app pipeline runs once by itself when it is created and
 deploys the first image; until that image exists, ECS keeps retrying to
 start the container.
 
+No user has to be created by hand either. Anyone can sign up on Cognito's
+login page: open the app, choose **Log in**, then **Sign up**, enter an
+email address, a display name (shown as the author of posts and comments)
+and a password (at least 12 characters, with lower case,
+upper case and a number), and type in the code Cognito emails. On the first
+login, the app creates the user with the `reader` and `author` roles.
+
 `tofu output` prints the app URL, the Cognito issuer, client id and login
 page, the ECR repository URL, and the ARN of the database password secret.
 The Cognito client secret is hidden; `tofu output -raw cognito_client_secret`
 prints it for copying into the development credentials. In production the
-container gets all four Cognito values from OpenTofu (see `main/ecs.tf`).
+container reads all four Cognito values from the `litepress/cognito` secret,
+and when the user pool is recreated, ECS restarts the containers so they read
+the new values (see `main/ecs.tf`).
 
 ## Destroy
 

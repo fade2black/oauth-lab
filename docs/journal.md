@@ -677,7 +677,7 @@ Manager, and needs no master key:
 | Secret | Who creates it |
 |---|---|
 | Database password | RDS generates and keeps it. |
-| Cognito client secret | Cognito generates it; OpenTofu copies it into Secrets Manager. |
+| Cognito client secret | Cognito generates it; OpenTofu copies it into Secrets Manager, together with the pool's issuer, client id and login domain, as one JSON secret. |
 | `SECRET_KEY_BASE` (Rails derives the cookie, session and CSRF keys from it) | OpenTofu generates it. |
 | JWT signing key (signs the API tokens) | OpenTofu generates it. |
 
