@@ -205,6 +205,27 @@ and a password (at least 12 characters, with lower case,
 upper case and a number), and type in the code Cognito emails. On the first
 login, the app creates the user with the `reader` and `author` roles.
 
+**Make the first admin.** Nobody is an admin after a fresh deployment. Sign
+up and log in once, then add the `admin` role to that user with a one-off
+container that runs a single Rails command and stops. A Rails console in the
+running container is not possible: that needs ECS Exec, which needs a task
+role, and the app deliberately has none. From the repository root:
+
+```
+EMAIL=you@example.com
+TD=$(aws ecs describe-services --cluster litepress --services litepress --query 'services[0].taskDefinition' --output text)
+NET=$(aws ecs describe-services --cluster litepress --services litepress --query 'services[0].networkConfiguration' --output json)
+
+aws ecs run-task --cluster litepress --launch-type FARGATE \
+  --task-definition "$TD" --network-configuration "$NET" \
+  --overrides "{\"containerOverrides\":[{\"name\":\"app\",\"command\":[\"bin/rails\",\"runner\",\"u = User.find_by!(email: '$EMAIL'); u.update!(roles: u.roles | ['admin']); puts u.roles.inspect\"]}]}"
+```
+
+About a minute later, `aws logs tail /ecs/litepress --since 5m | grep -E
+'admin|Error'` should show `["reader", "author", "admin"]`. Log out and in
+again to see the admin pages. Further roles are then given on the admin
+pages.
+
 `tofu output` prints the app URL, the Cognito issuer, client id and login
 page, the ECR repository URL, and the ARN of the database password secret.
 The Cognito client secret is hidden; `tofu output -raw cognito_client_secret`
