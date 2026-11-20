@@ -139,6 +139,13 @@ data "aws_iam_policy_document" "codebuild" {
     ]
     resources = [aws_ecr_repository.app.arn]
   }
+
+  # Records the pushed image tag for the infrastructure pipeline (ecs.tf).
+  statement {
+    sid       = "WriteImageTag"
+    actions   = ["ssm:PutParameter"]
+    resources = [aws_ssm_parameter.image_tag.arn]
+  }
 }
 
 resource "aws_iam_role_policy" "codebuild" {
@@ -172,6 +179,11 @@ resource "aws_codebuild_project" "app" {
     environment_variable {
       name  = "ECR_REPOSITORY_URL"
       value = aws_ecr_repository.app.repository_url
+    }
+
+    environment_variable {
+      name  = "IMAGE_TAG_PARAMETER"
+      value = aws_ssm_parameter.image_tag.name
     }
   }
 
