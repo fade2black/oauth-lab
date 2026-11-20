@@ -9,8 +9,8 @@
 #
 # Every push that changes infra/main/ runs
 #   Source:   CodePipeline fetches the commit from GitHub;
-#   Plan:     CodeBuild runs tofu plan with a read-only role and saves the
-#             (OpenTofu-encrypted) plan;
+#   Plan:     CodeBuild runs tofu plan with a read-only role, without
+#             refreshing, and saves the (OpenTofu-encrypted) plan;
 #   Approval: a person reads the plan in the Plan build log and approves or
 #             rejects it in the console;
 #   Apply:    CodeBuild applies exactly the approved plan with the apply role.
@@ -313,7 +313,11 @@ resource "aws_codebuild_project" "plan" {
           commands = [
             "cd infra/main",
             "tofu init -input=false",
-            "tofu plan -input=false -out=main.tfplan",
+            # -refresh=false: refreshing would re-read every secret value
+            # (GetSecretValue), which the read-only plan role must not do.
+            # Changes made by hand in the console show up only in a plan
+            # run from the laptop.
+            "tofu plan -input=false -refresh=false -out=main.tfplan",
           ]
         }
       }

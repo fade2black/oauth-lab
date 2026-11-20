@@ -96,7 +96,10 @@ working; they can be brought back under OpenTofu with `tofu import`.
   under `main/` starts it:
   1. **Source:** CodePipeline fetches the commit from GitHub.
   2. **Plan:** CodeBuild runs `tofu plan` and saves the plan, which OpenTofu
-     encrypts with the state's KMS key.
+     encrypts with the state's KMS key. It plans with `-refresh=false`:
+     a refresh re-reads every secret value, which the read-only plan role is
+     not allowed to do. So the pipeline does not notice changes made by hand
+     in the console; a `tofu plan` run from the laptop shows them.
   3. **Approval:** a person reads the plan in the log of the CodeBuild
      project `litepress-infra-plan` and approves or rejects it in the
      console.

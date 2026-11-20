@@ -695,3 +695,12 @@ credentials, which only development still uses.
 own CloudTrail record of every read, and can be rotated on its own. A
 leaked master key no longer exposes every production secret, and no manual
 step is left after a deploy (SEC-2, SEC-5, SEC-8).
+
+**Trade-off.** Before planning, `tofu plan` normally refreshes: it re-reads
+every resource from AWS, and for a secret version that means reading the
+secret value. The read-only plan role is denied that, which is the point, so
+the pipeline plans with `-refresh=false`. The cost is that the pipeline does
+not notice changes made by hand in the console; an administrator sees them
+with a normal `tofu plan` from the laptop. Giving the plan role read access
+to the secrets instead was rejected: the plan role runs whatever code is
+pushed, so a malicious commit could print every secret.
