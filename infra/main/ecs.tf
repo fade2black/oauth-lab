@@ -134,7 +134,7 @@ data "aws_iam_policy_document" "ecs_execution" {
     resources = [
       aws_secretsmanager_secret.secret_key_base.arn,
       aws_secretsmanager_secret.jwt_private_key.arn,
-      aws_secretsmanager_secret.cognito_client_secret.arn,
+      aws_secretsmanager_secret.cognito.arn,
       aws_db_instance.main.master_user_secret[0].secret_arn,
     ]
   }
@@ -183,15 +183,11 @@ resource "aws_ecs_task_definition" "app" {
       environment = [
         { name = "RAILS_ENV", value = "production" },
         { name = "DATABASE_HOST", value = aws_db_instance.main.address },
-        # Cognito settings change every time the user pool is recreated, so
-        # they come from here instead of the Rails credentials.
-        { name = "COGNITO_ISSUER", value = local.cognito_issuer },
-        { name = "COGNITO_CLIENT_ID", value = aws_cognito_user_pool_client.app.id },
-        { name = "COGNITO_LOGIN_DOMAIN", value = local.cognito_login_domain },
       ]
 
       # ECS reads these from Secrets Manager when the container starts.
-      # The database secret is JSON; ":username::" picks one key from it.
+      # The database and Cognito secrets are JSON; ":username::" picks one
+      # key from it.
       secrets = [
         {
           name      = "SECRET_KEY_BASE"
@@ -202,8 +198,20 @@ resource "aws_ecs_task_definition" "app" {
           valueFrom = aws_secretsmanager_secret.jwt_private_key.arn
         },
         {
+          name      = "COGNITO_ISSUER"
+          valueFrom = "${aws_secretsmanager_secret.cognito.arn}:issuer::"
+        },
+        {
+          name      = "COGNITO_CLIENT_ID"
+          valueFrom = "${aws_secretsmanager_secret.cognito.arn}:client_id::"
+        },
+        {
           name      = "COGNITO_CLIENT_SECRET"
-          valueFrom = aws_secretsmanager_secret.cognito_client_secret.arn
+          valueFrom = "${aws_secretsmanager_secret.cognito.arn}:client_secret::"
+        },
+        {
+          name      = "COGNITO_LOGIN_DOMAIN"
+          valueFrom = "${aws_secretsmanager_secret.cognito.arn}:login_domain::"
         },
         {
           name      = "DATABASE_USERNAME"
@@ -233,6 +241,13 @@ resource "aws_ecs_service" "app" {
   task_definition = aws_ecs_task_definition.app.arn
   desired_count   = var.app_desired_count
   launch_type     = "FARGATE"
+
+  # When the Cognito settings change (a new user pool), restart the
+  # containers so they read the new values from Secrets Manager.
+  force_new_deployment = true
+  triggers = {
+    cognito = sha256(aws_secretsmanager_secret_version.cognito.secret_string)
+  }
 
   # Containers sit in the public subnets with a public IP address (there is
   # no NAT gateway), but their firewall admits only the load balancer.

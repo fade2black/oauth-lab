@@ -52,17 +52,24 @@ resource "aws_secretsmanager_secret_version" "jwt_private_key" {
   secret_string_wo_version = 1
 }
 
-# 3. COGNITO_CLIENT_SECRET: the Cognito app client's secret, for the app's
-# token exchange. Cognito generates it and it changes every time the user
-# pool is recreated, so OpenTofu copies it from the app client; the value is
-# already in the state there.
-resource "aws_secretsmanager_secret" "cognito_client_secret" {
-  name                    = "litepress/cognito-client-secret"
-  description             = "Cognito app client secret for the Litepress app"
+# 3. The four Cognito settings, as one JSON secret: the issuer, client id,
+# client secret and login domain. They change every time the user pool is
+# recreated. Keeping them in one secret with a fixed ARN means the task
+# definition never changes: ECS reads the current values whenever it starts
+# a container, and the service in ecs.tf restarts the containers when they
+# change. The client secret is already in the state through the app client.
+resource "aws_secretsmanager_secret" "cognito" {
+  name                    = "litepress/cognito"
+  description             = "Cognito settings for the Litepress app"
   recovery_window_in_days = 0
 }
 
-resource "aws_secretsmanager_secret_version" "cognito_client_secret" {
-  secret_id     = aws_secretsmanager_secret.cognito_client_secret.id
-  secret_string = aws_cognito_user_pool_client.app.client_secret
+resource "aws_secretsmanager_secret_version" "cognito" {
+  secret_id = aws_secretsmanager_secret.cognito.id
+  secret_string = jsonencode({
+    issuer        = local.cognito_issuer
+    client_id     = aws_cognito_user_pool_client.app.id
+    client_secret = aws_cognito_user_pool_client.app.client_secret
+    login_domain  = local.cognito_login_domain
+  })
 }
