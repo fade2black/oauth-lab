@@ -2,7 +2,7 @@ require "test_helper"
 
 class PostTest < ActiveSupport::TestCase
   def valid_author
-    User.create!(oid: "author-1", tid: "tenant-1", roles: [ "reader" ])
+    User.create!(sub: "author-1", iss: "https://issuer.example", roles: [ "reader" ])
   end
 
   test "title and body are required" do

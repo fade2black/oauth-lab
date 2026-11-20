@@ -126,8 +126,9 @@ These requirements address threat A5 (secret exposure).
   is shown exactly once at creation and never again.
 - **SEC-4 (signing key).** The RS256 JWT signing private key is held in AWS Secrets Manager,
   never leaves the server process, and is rotatable without code changes.
-- **SEC-5 (app credentials).** Configuration outside Secrets Manager uses Rails encrypted
-  credentials; the master key is never committed (`/config/*.key` git-ignored).
+- **SEC-5 (app credentials).** Only development uses Rails encrypted credentials;
+  production reads every secret from Secrets Manager and needs no master key. The
+  master key is never committed (`/config/*.key` git-ignored).
 - **SEC-6 (rotation & revocation).** Client secrets have an expiry and can be
   rotated; API clients can be revoked; the signing key can be rotated. All take
   effect without redeploying code.
@@ -140,7 +141,9 @@ These requirements address threat A5 (secret exposure).
   administrator and the infrastructure pipeline's role can read it. It is
   never committed. Where AWS can generate and hold a secret itself (for
   example the RDS master password in Secrets Manager), it does, so the secret
-  never enters the state.
+  never enters the state. Where OpenTofu generates a secret itself (Rails'
+  `secret_key_base`, the JWT signing key), it uses ephemeral resources and
+  write-only arguments, so that value never enters the state either.
 
 ## Logging
 These requirements cover the application log (OWASP category Security Logging

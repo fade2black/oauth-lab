@@ -66,9 +66,15 @@ resource "aws_cognito_user_pool_domain" "main" {
   user_pool_id = aws_cognito_user_pool.main.id
 }
 
+# The two addresses the app needs (passed to the container in ecs.tf).
+locals {
+  cognito_issuer       = "https://${aws_cognito_user_pool.main.endpoint}"
+  cognito_login_domain = "https://${aws_cognito_user_pool_domain.main.domain}.auth.${var.region}.amazoncognito.com"
+}
+
 output "cognito_issuer" {
   description = "OpenID Connect issuer URL of the user pool."
-  value       = "https://${aws_cognito_user_pool.main.endpoint}"
+  value       = local.cognito_issuer
 }
 
 output "cognito_client_id" {
@@ -84,5 +90,5 @@ output "cognito_client_secret" {
 
 output "cognito_login_domain" {
   description = "Base URL of the hosted login page."
-  value       = "https://${aws_cognito_user_pool_domain.main.domain}.auth.${var.region}.amazoncognito.com"
+  value       = local.cognito_login_domain
 }

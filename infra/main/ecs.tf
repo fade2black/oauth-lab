@@ -4,7 +4,7 @@
 # the containers, and the database.
 
 variable "app_desired_count" {
-  description = "Number of app containers to run. Stays 0 until the pipeline has pushed the first image to ECR."
+  description = "Number of app containers to run. Until the app pipeline has pushed the first image to ECR, ECS keeps retrying to start them."
   type        = number
   default     = 1
 }
@@ -83,7 +83,7 @@ resource "aws_cloudwatch_log_group" "app" {
 # ---------------------------------------------------------------------------
 
 # ECS itself uses this role to start the container: pull the image, write
-# the logs, and read the two secrets. It can do nothing else.
+# the logs, and read the app's secrets. It can do nothing else.
 #
 # There is deliberately no task role: the app code gets no AWS permissions
 # at all, so even a server-side request forgery bug that reaches the ECS
@@ -132,7 +132,9 @@ data "aws_iam_policy_document" "ecs_execution" {
     sid     = "ReadSecrets"
     actions = ["secretsmanager:GetSecretValue"]
     resources = [
-      aws_secretsmanager_secret.rails_master_key.arn,
+      aws_secretsmanager_secret.secret_key_base.arn,
+      aws_secretsmanager_secret.jwt_private_key.arn,
+      aws_secretsmanager_secret.cognito_client_secret.arn,
       aws_db_instance.main.master_user_secret[0].secret_arn,
     ]
   }
@@ -181,14 +183,27 @@ resource "aws_ecs_task_definition" "app" {
       environment = [
         { name = "RAILS_ENV", value = "production" },
         { name = "DATABASE_HOST", value = aws_db_instance.main.address },
+        # Cognito settings change every time the user pool is recreated, so
+        # they come from here instead of the Rails credentials.
+        { name = "COGNITO_ISSUER", value = local.cognito_issuer },
+        { name = "COGNITO_CLIENT_ID", value = aws_cognito_user_pool_client.app.id },
+        { name = "COGNITO_LOGIN_DOMAIN", value = local.cognito_login_domain },
       ]
 
       # ECS reads these from Secrets Manager when the container starts.
       # The database secret is JSON; ":username::" picks one key from it.
       secrets = [
         {
-          name      = "RAILS_MASTER_KEY"
-          valueFrom = aws_secretsmanager_secret.rails_master_key.arn
+          name      = "SECRET_KEY_BASE"
+          valueFrom = aws_secretsmanager_secret.secret_key_base.arn
+        },
+        {
+          name      = "JWT_PRIVATE_KEY"
+          valueFrom = aws_secretsmanager_secret.jwt_private_key.arn
+        },
+        {
+          name      = "COGNITO_CLIENT_SECRET"
+          valueFrom = aws_secretsmanager_secret.cognito_client_secret.arn
         },
         {
           name      = "DATABASE_USERNAME"

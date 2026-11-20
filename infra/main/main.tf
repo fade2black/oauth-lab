@@ -19,6 +19,15 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.0"
     }
+    # random and tls generate the app's secrets (see secrets.tf).
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.9"
+    }
+    tls = {
+      source  = "hashicorp/tls"
+      version = "~> 4.1"
+    }
   }
 
   # OpenTofu stores the state in the bucket created by infra/bootstrap.

@@ -1,18 +1,18 @@
 require "test_helper"
 
 class MultiRoleTest < ActionDispatch::IntegrationTest
-  include FakeEntra
+  include FakeCognito
 
   def published_post
-    author = User.create!(oid: "author-1", tid: tenant_id, roles: [ "author" ])
+    author = User.create!(sub: "author-1", iss: issuer, roles: [ "author" ])
     Post.create!(title: "A post", body: "body", author: author, status: "published")
   end
 
   test "an admin who also holds moderator can delete any comment" do
     post_record = published_post
-    bob = User.create!(oid: "bob", tid: tenant_id, roles: [ "reader" ])
+    bob = User.create!(sub: "bob", iss: issuer, roles: [ "reader" ])
     comment = post_record.comments.create!(body: "spam", user: bob)
-    User.create!(oid: "zara", tid: tenant_id, roles: [ "admin", "moderator" ])
+    User.create!(sub: "zara", iss: issuer, roles: [ "admin", "moderator" ])
 
     log_in_as("zara")
     delete comment_path(comment)
@@ -23,7 +23,7 @@ class MultiRoleTest < ActionDispatch::IntegrationTest
 
   test "a reader who is also an author can both comment and write posts" do
     post_record = published_post
-    User.create!(oid: "carol", tid: tenant_id, roles: [ "reader", "author" ])
+    User.create!(sub: "carol", iss: issuer, roles: [ "reader", "author" ])
     log_in_as("carol")
 
     post post_comments_path(post_record), params: { comment: { body: "Nice!" } }
@@ -36,7 +36,7 @@ class MultiRoleTest < ActionDispatch::IntegrationTest
 
   test "controls are shown only to roles that may use them" do
     post_record = published_post
-    User.create!(oid: "zara", tid: tenant_id, roles: [ "admin" ])
+    User.create!(sub: "zara", iss: issuer, roles: [ "admin" ])
     log_in_as("zara")
 
     get post_path(post_record)
@@ -48,7 +48,7 @@ class MultiRoleTest < ActionDispatch::IntegrationTest
   end
 
   test "a denial renders a readable page with a 403 status" do
-    User.create!(oid: "zara", tid: tenant_id, roles: [ "admin" ])
+    User.create!(sub: "zara", iss: issuer, roles: [ "admin" ])
     log_in_as("zara")
 
     get new_post_path

@@ -4,8 +4,8 @@ class User < ApplicationRecord
   # Check-box forms submit a blank entry; duplicates add nothing.
   before_validation { self.roles = Array(roles).compact_blank.uniq }
 
-  validates :oid, :tid, presence: true
-  validates :oid, uniqueness: { scope: :tid }
+  validates :sub, :iss, presence: true
+  validates :sub, uniqueness: { scope: :iss }
   validates :roles, presence: true
   validate :roles_are_known
 

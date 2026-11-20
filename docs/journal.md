@@ -657,9 +657,41 @@ breached in 2019 in this way, through the equivalent EC2 metadata endpoint.
 task role at all. The metadata address then has no keys to hand out, and an
 SSRF bug cannot leak AWS credentials, even if the URL checks in the image
 fetcher fail. The execution role is limited to our ECR repository, our log
-group, and our two secrets (DEPLOY-8).
+group, and the app's secrets in Secrets Manager (DEPLOY-8).
 
 **Why this matters.** This is defence in depth: the application control
 (URL validation in the fetcher) and the infrastructure control (no
 credentials to steal) protect against the same threat independently. It
 belongs in the Deployment and Hardening Report and in the A3 mitigation.
+
+## Entry #15 - 20 Nov, 2026 - Every production secret lives in Secrets Manager
+
+**Context.** Until now, production received the Rails master key, which
+decrypts `config/credentials.yml.enc` and with it every secret in that file
+at once. An administrator had to store the key in Secrets Manager by hand
+after every deploy.
+
+**Decision.** Production now reads each secret separately from Secrets
+Manager, and needs no master key:
+
+| Secret | Who creates it |
+|---|---|
+| Database password | RDS generates and keeps it. |
+| Cognito client secret | Cognito generates it; OpenTofu copies it into Secrets Manager. |
+| `SECRET_KEY_BASE` (Rails derives the cookie, session and CSRF keys from it) | OpenTofu generates it. |
+| JWT signing key (signs the API tokens) | OpenTofu generates it. |
+
+OpenTofu generates the last two with ephemeral resources, which exist only
+during a run, and writes them with write-only arguments, which are sent to
+AWS but never stored. So these values never enter the OpenTofu state, and
+the infrastructure pipeline's read-only plan role, which can read the state,
+cannot see them. ECS reads all four when it starts a container and passes
+them in as environment variables. Rails reads `SECRET_KEY_BASE` from the
+environment by itself; the app reads `JWT_PRIVATE_KEY` and the `COGNITO_*`
+values from the environment first and falls back to the encrypted
+credentials, which only development still uses.
+
+**Why this matters.** Each secret now has its own IAM permission and its
+own CloudTrail record of every read, and can be rotated on its own. A
+leaked master key no longer exposes every production secret, and no manual
+step is left after a deploy (SEC-2, SEC-5, SEC-8).

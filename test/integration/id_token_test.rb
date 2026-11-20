@@ -1,9 +1,9 @@
 require "test_helper"
 
-# Each test runs a full login in which the fake Entra returns a manipulated ID token.
-# Every one of them must be rejected by Entra::IdToken (step 7).
+# Each test runs a full login in which the fake Cognito returns a manipulated ID token.
+# Every one of them must be rejected by Cognito::IdToken (step 7).
 class IdTokenTest < ActionDispatch::IntegrationTest
-  include FakeEntra
+  include FakeCognito
 
   test "a valid ID token is accepted" do
     login_with_id_token { |nonce| id_token(nonce: nonce) }
@@ -26,7 +26,7 @@ class IdTokenTest < ActionDispatch::IntegrationTest
     assert_rejected
   end
 
-  test "algorithm confusion (HS256 signed with Entra's public key) is rejected" do
+  test "algorithm confusion (HS256 signed with Cognito's public key) is rejected" do
     login_with_id_token do |nonce|
       id_token(nonce: nonce, key: KEY.public_key.to_pem, algorithm: "HS256")
     end
@@ -35,7 +35,7 @@ class IdTokenTest < ActionDispatch::IntegrationTest
 
   test "wrong issuer is rejected" do
     login_with_id_token do |nonce|
-      id_token(nonce: nonce, iss: "https://login.microsoftonline.com/another-tenant/v2.0")
+      id_token(nonce: nonce, iss: "https://cognito-idp.eu-central-1.amazonaws.com/eu-central-1_another")
     end
     assert_rejected
   end
@@ -62,17 +62,17 @@ class IdTokenTest < ActionDispatch::IntegrationTest
     assert_rejected
   end
 
-  test "wrong tenant (tid) is rejected" do
-    login_with_id_token { |nonce| id_token(nonce: nonce, tid: "another-tenant") }
+  test "an access token (token_use: access) is rejected" do
+    login_with_id_token { |nonce| id_token(nonce: nonce, token_use: "access") }
     assert_rejected
   end
 
   private
 
-  # Starts a login, lets the fake Entra return the token built by the block, and opens the callback.
+  # Starts a login, lets the fake Cognito return the token built by the block, and opens the callback.
   def login_with_id_token
     params = start_login
-    stub_entra_token(id_token: yield(params["nonce"]))
+    stub_cognito_token(id_token: yield(params["nonce"]))
     get auth_callback_path, params: { code: "fake-code", state: params["state"] }
   end
 

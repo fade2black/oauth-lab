@@ -120,6 +120,10 @@ commit cannot change what Plan and Apply run. CodeBuild downloads OpenTofu
 If the repository or branch differs, change `github_repository` or
 `github_branch` in `pipeline/pipeline.tf` and `main/pipeline.tf`.
 
+Push all your commits first. A new pipeline runs once by itself, on the
+code that is on GitHub at that moment; if GitHub holds older code, that run
+would plan the older infrastructure.
+
 ```
 cd infra/pipeline
 tofu init
@@ -129,8 +133,17 @@ tofu apply pipeline.tfplan
 
 Then approve the GitHub connection once: in the AWS console, open
 **Developer Tools > Settings > Connections**, select `litepress-github`, and
-choose **Update pending connection**. The GitHub login needs a person, so
-OpenTofu cannot do this step.
+choose **Update pending connection**. When GitHub asks which installation of
+the AWS Connector app to use, choose the one on the account that owns the
+repository; with another account's installation, the pipelines fail with
+"No Branch found". The GitHub login needs a person, so OpenTofu cannot do
+this step.
+
+The pipeline's first run starts before the connection is approved, so it
+fails at Source with "Connection litepress-github is not available". That
+failure is expected and harmless. After approving, start the pipeline again
+with `aws codepipeline start-pipeline-execution --name litepress-infra`, or
+push a commit that changes `main/`.
 
 ## Step 3: main/
 
@@ -143,7 +156,7 @@ OpenTofu cannot do this step.
 | `alb.tf` | The load balancer: HTTP redirects to HTTPS, TLS 1.2 and 1.3 only, access logs, and the DNS record that points the domain at it. |
 | `ecr.tf` | The image registry, with fixed tags and a vulnerability scan of every pushed image. |
 | `database.tf` | RDS PostgreSQL 17 in the private subnets, encrypted, with daily backups. AWS generates the master password and keeps it in Secrets Manager. |
-| `secrets.tf` | An empty Secrets Manager entry for the Rails master key. |
+| `secrets.tf` | Three Secrets Manager entries: Rails' `secret_key_base` and the JWT signing key, which OpenTofu generates without ever writing them to the state, and the Cognito client secret. |
 | `ecs.tf` | The ECS cluster, task definition and service on Fargate, the execution role, the app log group, and the firewall rules between load balancer, containers and database. The app has no AWS permissions of its own. |
 | `monitoring.tf` | Email alerts through SNS, CloudWatch alarms on failed logins, HTTP 401 and 403 responses, server errors and unhealthy containers, a log bucket, and a CloudTrail trail that records every AWS API call. |
 | `pipeline.tf` | The app pipeline: Source (GitHub), Build (`buildspec.yml` at the repository root: tests and scanners, then the image), Deploy (ECS). |
@@ -155,28 +168,21 @@ tofu plan -out=main.tfplan
 tofu apply main.tfplan
 ```
 
-After the first apply, an administrator does three things once:
+After the first apply, an administrator does one thing once:
+**confirm the alerts subscription.** AWS emails a confirmation link to the
+alerts address; alerts arrive only after it is clicked.
 
-1. **Confirm the alerts subscription.** AWS emails a confirmation link to
-   the alerts address; alerts arrive only after it is clicked.
-2. **Store the Rails master key** in Secrets Manager. OpenTofu never sees
-   it, so it never appears in the state. From the repository root:
-
-   ```
-   aws secretsmanager put-secret-value \
-     --secret-id litepress/rails-master-key \
-     --secret-string file://config/master.key
-   ```
-
-3. **Start the app.** The ECS service starts with 0 containers, because ECR
-   holds no image yet. Push a commit to start the app pipeline; when it has
-   pushed the first image, set `app_desired_count` in `main/ecs.tf` to 1 and
-   apply again.
+No secret has to be stored by hand: OpenTofu generates or copies every
+secret the app needs (see `main/secrets.tf`), and production needs no Rails
+master key. The app pipeline runs once by itself when it is created and
+deploys the first image; until that image exists, ECS keeps retrying to
+start the container.
 
 `tofu output` prints the app URL, the Cognito issuer, client id and login
 page, the ECR repository URL, and the ARN of the database password secret.
 The Cognito client secret is hidden; `tofu output -raw cognito_client_secret`
-prints it for copying into the Rails credentials.
+prints it for copying into the development credentials. In production the
+container gets all four Cognito values from OpenTofu (see `main/ecs.tf`).
 
 ## Destroy
 
