@@ -704,3 +704,34 @@ not notice changes made by hand in the console; an administrator sees them
 with a normal `tofu plan` from the laptop. Giving the plan role read access
 to the secrets instead was rejected: the plan role runs whatever code is
 pushed, so a malicious commit could print every secret.
+
+## Entry #16 - 20 Nov, 2026 - Infrastructure changes did not reach the running app
+
+**What happened.** Two pipelines write the ECS task definition (the
+description of the app container): the infrastructure pipeline
+(`litepress-infra`, OpenTofu) writes the settings, and the app pipeline
+(`litepress`) writes the image tag. OpenTofu did not know the image tag, so
+its task definition named a placeholder tag, `initial`, that never exists in
+ECR. To keep OpenTofu from deploying that placeholder, the ECS service was
+told to ignore OpenTofu's task definitions (`ignore_changes`). The app
+pipeline's deploy step, by AWS's design, copies the task definition the
+service is running and changes only the image. So no settings change from
+OpenTofu ever reached the app. When the Cognito user pool was replaced, the
+app kept the old pool's settings and a reference to a deleted secret, and
+the app went down until the service was pointed at OpenTofu's revision by
+hand.
+
+**Fix.** The app pipeline is the source of truth for the image tag, and the
+infrastructure pipeline for the settings. The app pipeline's build writes
+each pushed tag to the SSM parameter `/litepress/image-tag`; OpenTofu reads
+the parameter and puts the tag in its task definition. The `ignore_changes`
+rule is gone, so every OpenTofu change reaches the app with the current
+image. The Cognito settings additionally moved into one JSON secret with a
+fixed name, so a new user pool needs no task definition change at all.
+
+**Lesson.** When two automated processes write the same object, each field
+needs exactly one owner, and the other process must read that field instead
+of guessing it. A rule that silences one writer (`ignore_changes`) hides the
+conflict instead of solving it, and it failed silently until a change
+mattered. This belongs in the Deployment and Hardening Report as a
+consistent-deployment finding.

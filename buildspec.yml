@@ -3,8 +3,11 @@
 # 2. run bin/ci (RuboCop, bundler-audit, Brakeman, tests) inside the same
 #    Ruby image the Dockerfile uses, so the checks run on exactly the
 #    production Ruby; any failure stops the build;
-# 3. build the image, push it to ECR, and tell the ECS deploy action which image to run.
-# ECR_REPOSITORY_URL is set by the CodeBuild project (infra/main/pipeline.tf).
+# 3. build the image, push it to ECR, record its tag in the SSM parameter
+#    the infrastructure pipeline reads (see infra/main/ecs.tf), and tell the
+#    ECS deploy action which image to run.
+# ECR_REPOSITORY_URL and IMAGE_TAG_PARAMETER are set by the CodeBuild project
+# (infra/main/pipeline.tf).
 
 version: 0.2
 
@@ -29,6 +32,7 @@ phases:
       - aws ecr get-login-password | docker login --username AWS --password-stdin "${ECR_REPOSITORY_URL%%/*}"
       - docker build -t "$IMAGE_URI" .
       - docker push "$IMAGE_URI"
+      - aws ssm put-parameter --name "$IMAGE_TAG_PARAMETER" --value "$IMAGE_TAG" --overwrite
       - printf '[{"name":"app","imageUri":"%s"}]' "$IMAGE_URI" > imagedefinitions.json
 
 artifacts:

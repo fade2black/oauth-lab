@@ -40,6 +40,23 @@ change different things:
 The infrastructure pipeline builds the house; the app pipeline moves new
 furniture into it.
 
+Both pipelines write the ECS task definition, which describes the container
+(image, size, secrets, environment). They stay in step through the SSM
+parameter `/litepress/image-tag`:
+
+- The app pipeline (`litepress`) is the source of truth for the image tag.
+  After pushing an image, its build writes the tag to the parameter, and it
+  deploys the image itself.
+- The infrastructure pipeline (`litepress-infra`) is the source of truth for
+  the settings. Its task definition reads the image tag from the parameter,
+  so every change to the settings reaches the running app together with the
+  current image.
+
+One rule follows: do not leave an infrastructure plan waiting for approval
+while the app pipeline deploys new code. The plan reads the image tag when it
+is made; approving it later would run the image tag from that moment until
+the next app deploy.
+
 ## Requirements
 
 - OpenTofu 1.13.
@@ -160,9 +177,9 @@ push a commit that changes `main/`.
 | `ecr.tf` | The image registry, with fixed tags and a vulnerability scan of every pushed image. |
 | `database.tf` | RDS PostgreSQL 17 in the private subnets, encrypted, with daily backups. AWS generates the master password and keeps it in Secrets Manager. |
 | `secrets.tf` | Three Secrets Manager entries: Rails' `secret_key_base` and the JWT signing key, which OpenTofu generates without ever writing them to the state, and `litepress/cognito`, which holds the four Cognito settings (issuer, client id, client secret, login domain) as JSON. |
-| `ecs.tf` | The ECS cluster, task definition and service on Fargate, the execution role, the app log group, and the firewall rules between load balancer, containers and database. The app has no AWS permissions of its own. |
+| `ecs.tf` | The ECS cluster, task definition and service on Fargate, the SSM parameter `/litepress/image-tag` with the current image tag, the execution role, the app log group, and the firewall rules between load balancer, containers and database. The app has no AWS permissions of its own. |
 | `monitoring.tf` | Email alerts through SNS, CloudWatch alarms on failed logins, HTTP 401 and 403 responses, server errors and unhealthy containers, a log bucket, and a CloudTrail trail that records every AWS API call. |
-| `pipeline.tf` | The app pipeline: Source (GitHub), Build (`buildspec.yml` at the repository root: tests and scanners, then the image), Deploy (ECS). |
+| `pipeline.tf` | The app pipeline: Source (GitHub), Build (`buildspec.yml` at the repository root: tests and scanners, then the image, whose tag it writes to `/litepress/image-tag`), Deploy (ECS). |
 
 ```
 cd infra/main
