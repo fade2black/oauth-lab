@@ -1,12 +1,12 @@
 require "test_helper"
 
 class AdminUsersTest < ActionDispatch::IntegrationTest
-  include FakeEntra
+  include FakeCognito
 
-  def log_in_with_roles(oid, *roles)
-    User.create!(oid: oid, tid: tenant_id, roles: roles)
-    log_in_as(oid)
-    User.find_by!(oid: oid, tid: tenant_id)
+  def log_in_with_roles(sub, *roles)
+    User.create!(sub: sub, iss: issuer, roles: roles)
+    log_in_as(sub)
+    User.find_by!(sub: sub, iss: issuer)
   end
 
   test "an admin sees the user list" do
@@ -28,7 +28,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
 
   test "an admin can grant several roles and disable another user" do
     log_in_with_roles("zara", "admin")
-    bob = User.create!(oid: "bob", tid: tenant_id, roles: [ "reader" ])
+    bob = User.create!(sub: "bob", iss: issuer, roles: [ "reader" ])
 
     get edit_admin_user_path(bob)
     assert_select "input[type=checkbox][value=moderator]"
@@ -54,7 +54,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
 
   test "an unknown role is rejected" do
     log_in_with_roles("zara", "admin")
-    bob = User.create!(oid: "bob", tid: tenant_id, roles: [ "reader" ])
+    bob = User.create!(sub: "bob", iss: issuer, roles: [ "reader" ])
 
     patch admin_user_path(bob), params: { user: { roles: [ "superuser" ] } }
 

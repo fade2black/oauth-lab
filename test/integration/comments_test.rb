@@ -1,10 +1,10 @@
 require "test_helper"
 
 class CommentsTest < ActionDispatch::IntegrationTest
-  include FakeEntra
+  include FakeCognito
 
   def published_post
-    author = User.create!(oid: "author-#{SecureRandom.hex(4)}", tid: tenant_id, roles: [ "author" ])
+    author = User.create!(sub: "author-#{SecureRandom.hex(4)}", iss: issuer, roles: [ "author" ])
     Post.create!(title: "A post", body: "body", author: author, status: "published")
   end
 
@@ -21,12 +21,12 @@ class CommentsTest < ActionDispatch::IntegrationTest
     post post_comments_path(post_record), params: { comment: { body: "Nice post!" } }
 
     comment = Comment.find_by!(body: "Nice post!")
-    assert_equal "alice", comment.user.oid
+    assert_equal "alice", comment.user.sub
     assert_redirected_to post_record
   end
 
   test "nobody can comment on another user's draft (AUTHZ-3)" do
-    author = User.create!(oid: "carol", tid: tenant_id, roles: [ "author" ])
+    author = User.create!(sub: "carol", iss: issuer, roles: [ "author" ])
     draft = Post.create!(title: "Secret draft", body: "body", author: author, status: "draft")
     log_in_as("alice") # reader + author, but not the draft's owner
 
@@ -38,7 +38,7 @@ class CommentsTest < ActionDispatch::IntegrationTest
 
   test "an author can comment on their own draft" do
     log_in_as("alice")
-    alice = User.find_by!(oid: "alice", tid: tenant_id)
+    alice = User.find_by!(sub: "alice", iss: issuer)
     draft = Post.create!(title: "My draft", body: "body", author: alice, status: "draft")
 
     post post_comments_path(draft), params: { comment: { body: "note to self" } }
@@ -48,7 +48,7 @@ class CommentsTest < ActionDispatch::IntegrationTest
   end
 
   test "a non-reader role cannot comment" do
-    User.create!(oid: "bob", tid: tenant_id, roles: [ "author" ]) # pre-existing role survives login
+    User.create!(sub: "bob", iss: issuer, roles: [ "author" ]) # pre-existing role survives login
     log_in_as("bob")
     post_record = published_post
 
@@ -59,8 +59,8 @@ class CommentsTest < ActionDispatch::IntegrationTest
   end
 
   test "an admin has no comment rights (AUTHZ-5)" do
-    User.create!(oid: "zara", tid: tenant_id, roles: [ "admin" ])
-    bob = User.create!(oid: "bob", tid: tenant_id, roles: [ "reader" ])
+    User.create!(sub: "zara", iss: issuer, roles: [ "admin" ])
+    bob = User.create!(sub: "bob", iss: issuer, roles: [ "reader" ])
     post_record = published_post
     bobs_comment = post_record.comments.create!(body: "bob's comment", user: bob)
 
@@ -76,7 +76,7 @@ class CommentsTest < ActionDispatch::IntegrationTest
 
   test "a reader can edit their own comment" do
     log_in_as("alice")
-    alice = User.find_by(oid: "alice", tid: tenant_id)
+    alice = User.find_by(sub: "alice", iss: issuer)
     post_record = published_post
     comment = post_record.comments.create!(body: "original", user: alice)
 
@@ -87,7 +87,7 @@ class CommentsTest < ActionDispatch::IntegrationTest
   end
 
   test "a reader cannot edit another reader's comment (IDOR)" do
-    bob = User.create!(oid: "bob", tid: tenant_id, roles: [ "reader" ])
+    bob = User.create!(sub: "bob", iss: issuer, roles: [ "reader" ])
     post_record = published_post
     bobs_comment = post_record.comments.create!(body: "bob's comment", user: bob)
 
@@ -100,7 +100,7 @@ class CommentsTest < ActionDispatch::IntegrationTest
 
   test "a reader can delete their own comment" do
     log_in_as("alice")
-    alice = User.find_by(oid: "alice", tid: tenant_id)
+    alice = User.find_by(sub: "alice", iss: issuer)
     post_record = published_post
     comment = post_record.comments.create!(body: "mine", user: alice)
 
@@ -111,7 +111,7 @@ class CommentsTest < ActionDispatch::IntegrationTest
   end
 
   test "a reader cannot delete another reader's comment (IDOR)" do
-    bob = User.create!(oid: "bob", tid: tenant_id, roles: [ "reader" ])
+    bob = User.create!(sub: "bob", iss: issuer, roles: [ "reader" ])
     post_record = published_post
     bobs_comment = post_record.comments.create!(body: "bob's comment", user: bob)
 
@@ -123,8 +123,8 @@ class CommentsTest < ActionDispatch::IntegrationTest
   end
 
   test "a moderator can delete any comment" do
-    User.create!(oid: "mod", tid: tenant_id, roles: [ "moderator" ])
-    bob = User.create!(oid: "bob", tid: tenant_id, roles: [ "reader" ])
+    User.create!(sub: "mod", iss: issuer, roles: [ "moderator" ])
+    bob = User.create!(sub: "bob", iss: issuer, roles: [ "reader" ])
     post_record = published_post
     bobs_comment = post_record.comments.create!(body: "bob's comment", user: bob)
 
@@ -145,7 +145,7 @@ class CommentsTest < ActionDispatch::IntegrationTest
     }
 
     comment = Comment.find_by!(body: "hello")
-    alice = User.find_by(oid: "alice", tid: tenant_id)
+    alice = User.find_by(sub: "alice", iss: issuer)
     assert_equal alice, comment.user
     assert_equal post_record, comment.post
   end

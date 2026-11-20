@@ -10,7 +10,7 @@ class ApiPostsTest < ActionDispatch::IntegrationTest
   end
 
   def published_post
-    author = User.create!(oid: "author-#{SecureRandom.hex(4)}", tid: "tenant-1", roles: [ "author" ])
+    author = User.create!(sub: "author-#{SecureRandom.hex(4)}", iss: "https://issuer.example", roles: [ "author" ])
     Post.create!(title: "A post", body: "body", author: author, status: "published")
   end
 
@@ -39,7 +39,7 @@ class ApiPostsTest < ActionDispatch::IntegrationTest
 
   test "a valid token reads a single published post with its comments" do
     post_record = published_post
-    commenter = User.create!(oid: "commenter-#{SecureRandom.hex(4)}", tid: "tenant-1", roles: [ "reader" ])
+    commenter = User.create!(sub: "commenter-#{SecureRandom.hex(4)}", iss: "https://issuer.example", roles: [ "reader" ])
     comment = post_record.comments.create!(body: "nice!", user: commenter)
 
     token = bearer_token_for
@@ -53,7 +53,7 @@ class ApiPostsTest < ActionDispatch::IntegrationTest
   end
 
   test "a draft post is never reachable via the API, even with a valid token" do
-    author = User.create!(oid: "bob-#{SecureRandom.hex(4)}", tid: "tenant-1", roles: [ "author" ])
+    author = User.create!(sub: "bob-#{SecureRandom.hex(4)}", iss: "https://issuer.example", roles: [ "author" ])
     draft = Post.create!(title: "Secret draft", body: "shh", author: author, status: "draft")
 
     token = bearer_token_for

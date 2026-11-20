@@ -67,4 +67,8 @@ Rails.application.configure do
   #
   # Skip DNS rebinding protection for the default health check endpoint.
   # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+
+  # Must match the callback and logout URLs registered in the Cognito app client exactly.
+  config.x.cognito.redirect_uri = "https://litepress.bayram.link/auth/callback"
+  config.x.cognito.logout_uri   = "https://litepress.bayram.link/"
 end

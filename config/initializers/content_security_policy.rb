@@ -38,8 +38,10 @@ Rails.application.configure do
     policy.font_src    :self
     policy.object_src  :none
     policy.base_uri    :self
-    # Forms may submit to us, and the redirects after them may go to Entra (login and logout).
-    policy.form_action :self, "https://login.microsoftonline.com"
+    # Forms may submit to us, and the redirects after them may go to the
+    # Cognito login domain (login and logout). The lambda reads the domain
+    # on each request, so the app can boot without Cognito settings.
+    policy.form_action :self, -> { Cognito::Settings.login_domain }
     policy.frame_ancestors :none # no other site may embed our pages
   end
 end

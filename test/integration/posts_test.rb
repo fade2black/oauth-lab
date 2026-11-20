@@ -1,11 +1,11 @@
 require "test_helper"
 
 class PostsTest < ActionDispatch::IntegrationTest
-  include FakeEntra
+  include FakeCognito
 
-  def log_in_as_role(oid, role)
-    log_in_as(oid)
-    User.find_by(oid: oid, tid: tenant_id).update!(roles: [ role ])
+  def log_in_as_role(sub, role)
+    log_in_as(sub)
+    User.find_by(sub: sub, iss: issuer).update!(roles: [ role ])
   end
 
   test "the posts index is visible without logging in" do
@@ -19,7 +19,7 @@ class PostsTest < ActionDispatch::IntegrationTest
   end
 
   test "creating a post requires the author role" do
-    User.create!(oid: "alice", tid: tenant_id, roles: [ "reader" ]) # an admin removed author
+    User.create!(sub: "alice", iss: issuer, roles: [ "reader" ]) # an admin removed author
     log_in_as("alice")
 
     get new_post_path
@@ -41,7 +41,7 @@ class PostsTest < ActionDispatch::IntegrationTest
   end
 
   test "a draft is visible to its author but not to another user" do
-    author = User.create!(oid: "bob", tid: tenant_id, roles: [ "author" ])
+    author = User.create!(sub: "bob", iss: issuer, roles: [ "author" ])
     draft = Post.create!(title: "Bob's draft", body: "secret", author: author, status: "draft")
 
     log_in_as("alice")
@@ -54,7 +54,7 @@ class PostsTest < ActionDispatch::IntegrationTest
 
   test "an author sees their own draft" do
     log_in_as_role("bob", "author")
-    author = User.find_by(oid: "bob", tid: tenant_id)
+    author = User.find_by(sub: "bob", iss: issuer)
     draft = Post.create!(title: "My draft", body: "secret", author: author, status: "draft")
 
     get post_path(draft)
@@ -63,7 +63,7 @@ class PostsTest < ActionDispatch::IntegrationTest
   end
 
   test "a published post is visible to everyone" do
-    author = User.create!(oid: "bob", tid: tenant_id, roles: [ "author" ])
+    author = User.create!(sub: "bob", iss: issuer, roles: [ "author" ])
     published = Post.create!(title: "Public post", body: "hello", author: author, status: "published")
 
     get post_path(published)
@@ -71,7 +71,7 @@ class PostsTest < ActionDispatch::IntegrationTest
   end
 
   test "a user cannot edit another user's post (IDOR)" do
-    author = User.create!(oid: "bob", tid: tenant_id, roles: [ "author" ])
+    author = User.create!(sub: "bob", iss: issuer, roles: [ "author" ])
     bobs_post = Post.create!(title: "Bob's post", body: "hello", author: author, status: "draft")
 
     log_in_as_role("alice", "author")
@@ -81,7 +81,7 @@ class PostsTest < ActionDispatch::IntegrationTest
   end
 
   test "a user cannot delete another user's post (IDOR)" do
-    author = User.create!(oid: "bob", tid: tenant_id, roles: [ "author" ])
+    author = User.create!(sub: "bob", iss: issuer, roles: [ "author" ])
     bobs_post = Post.create!(title: "Bob's post", body: "hello", author: author, status: "draft")
 
     log_in_as_role("alice", "author")
@@ -91,7 +91,7 @@ class PostsTest < ActionDispatch::IntegrationTest
   end
 
   test "a user cannot publish another user's post" do
-    author = User.create!(oid: "bob", tid: tenant_id, roles: [ "author" ])
+    author = User.create!(sub: "bob", iss: issuer, roles: [ "author" ])
     bobs_post = Post.create!(title: "Bob's post", body: "hello", author: author, status: "draft")
 
     log_in_as_role("alice", "author")
@@ -102,7 +102,7 @@ class PostsTest < ActionDispatch::IntegrationTest
 
   test "an author can publish their own draft" do
     log_in_as_role("bob", "author")
-    author = User.find_by(oid: "bob", tid: tenant_id)
+    author = User.find_by(sub: "bob", iss: issuer)
     draft = Post.create!(title: "My draft", body: "secret", author: author, status: "draft")
 
     patch publish_post_path(draft)
@@ -111,7 +111,7 @@ class PostsTest < ActionDispatch::IntegrationTest
   end
 
   test "an editor can write any published post" do
-    author = User.create!(oid: "bob", tid: tenant_id, roles: [ "author" ])
+    author = User.create!(sub: "bob", iss: issuer, roles: [ "author" ])
     published = Post.create!(title: "Original", body: "hello", author: author, status: "published")
 
     log_in_as_role("eve", "editor")
@@ -122,7 +122,7 @@ class PostsTest < ActionDispatch::IntegrationTest
   end
 
   test "an editor cannot write a draft (AUTHZ-3)" do
-    author = User.create!(oid: "bob", tid: tenant_id, roles: [ "author" ])
+    author = User.create!(sub: "bob", iss: issuer, roles: [ "author" ])
     draft = Post.create!(title: "Bob's draft", body: "secret", author: author, status: "draft")
 
     log_in_as_role("eve", "editor")
@@ -133,7 +133,7 @@ class PostsTest < ActionDispatch::IntegrationTest
   end
 
   test "an editor cannot publish or delete a post (AUTHZ-4)" do
-    author = User.create!(oid: "bob", tid: tenant_id, roles: [ "author" ])
+    author = User.create!(sub: "bob", iss: issuer, roles: [ "author" ])
     published = Post.create!(title: "Original", body: "hello", author: author, status: "published")
 
     log_in_as_role("eve", "editor")
@@ -147,7 +147,7 @@ class PostsTest < ActionDispatch::IntegrationTest
   end
 
   test "an admin has no content rights over posts (AUTHZ-5)" do
-    author = User.create!(oid: "bob", tid: tenant_id, roles: [ "author" ])
+    author = User.create!(sub: "bob", iss: issuer, roles: [ "author" ])
     published = Post.create!(title: "Original", body: "hello", author: author, status: "published")
 
     log_in_as_role("zara", "admin")
@@ -162,14 +162,14 @@ class PostsTest < ActionDispatch::IntegrationTest
 
   test "author and status sent in the form are ignored (mass assignment)" do
     log_in_as_role("alice", "author")
-    other_author = User.create!(oid: "bob", tid: tenant_id, roles: [ "author" ])
+    other_author = User.create!(sub: "bob", iss: issuer, roles: [ "author" ])
 
     post posts_path, params: {
       post: { title: "hello", body: "world", status: "published", author_id: other_author.id }
     }
 
     created = Post.find_by!(title: "hello")
-    alice = User.find_by(oid: "alice", tid: tenant_id)
+    alice = User.find_by(sub: "alice", iss: issuer)
     assert_equal alice, created.author
     assert_equal "draft", created.status
   end

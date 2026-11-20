@@ -1,11 +1,11 @@
 require "test_helper"
 
 class AdminApiClientsTest < ActionDispatch::IntegrationTest
-  include FakeEntra
+  include FakeCognito
 
   SECRET_PATTERN = /\b[0-9a-f]{64}\b/
 
-  setup { User.create!(oid: "zara", tid: tenant_id, roles: [ "admin" ]) }
+  setup { User.create!(sub: "zara", iss: issuer, roles: [ "admin" ]) }
 
   test "an admin creates a client and sees its secret exactly once" do
     log_in_as("zara")
@@ -51,7 +51,7 @@ class AdminApiClientsTest < ActionDispatch::IntegrationTest
     client, _secret = ApiClient.issue!(role: "reader")
 
     %w[reader author editor moderator].each do |role|
-      User.create!(oid: "user-#{role}", tid: tenant_id, roles: [ role ])
+      User.create!(sub: "user-#{role}", iss: issuer, roles: [ role ])
       log_in_as("user-#{role}")
 
       get admin_api_clients_path

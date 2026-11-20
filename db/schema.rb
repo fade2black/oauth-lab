@@ -46,15 +46,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_18_050000) do
   end
 
   create_table "users", force: :cascade do |t|
-    t.string "oid", null: false
-    t.string "tid", null: false
+    t.string "sub", null: false
+    t.string "iss", null: false
     t.string "name"
     t.string "email"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "active", default: true, null: false
     t.string "roles", default: ["reader", "author"], null: false, array: true
-    t.index ["oid", "tid"], name: "index_users_on_oid_and_tid", unique: true
+    t.index ["sub", "iss"], name: "index_users_on_sub_and_iss", unique: true
   end
 
   add_foreign_key "comments", "posts"
