@@ -234,12 +234,27 @@ data "aws_iam_policy_document" "apply" {
   statement {
     sid     = "DenyOwnPipeline"
     effect  = "Deny"
-    actions = ["codepipeline:*", "codebuild:*", "codestar-connections:*", "codeconnections:*"]
+    actions = ["codepipeline:*", "codebuild:*"]
     resources = [
       aws_codepipeline.infra.arn,
       "arn:aws:codebuild:${var.region}:${local.account_id}:project/litepress-infra-*",
-      aws_codestarconnections_connection.github.arn,
     ]
+  }
+
+  # The connection may be used (passed to the app pipeline) and read, but
+  # never changed or deleted.
+  statement {
+    sid    = "DenyConnectionChanges"
+    effect = "Deny"
+    not_actions = [
+      "codestar-connections:PassConnection",
+      "codestar-connections:GetConnection",
+      "codestar-connections:ListTagsForResource",
+      "codeconnections:PassConnection",
+      "codeconnections:GetConnection",
+      "codeconnections:ListTagsForResource",
+    ]
+    resources = [aws_codestarconnections_connection.github.arn]
   }
 
   statement {
