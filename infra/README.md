@@ -83,18 +83,19 @@ tofu apply <name>.tfplan     # create exactly what the plan showed
 `bootstrap.tf` creates:
 
 - a KMS key, rotated yearly, with the alias `alias/litepress-tofu-state`;
-- an S3 bucket, `litepress-tofu-state`, that is private, encrypted with that
+- an S3 bucket, `litepress-tofu-state-59376934`, that is private, encrypted with that
   key, versioned (old states are kept 90 days for recovery), reachable only
   over TLS, and protected against deletion by OpenTofu.
 
-If the bucket name is already taken (bucket names are global across all AWS
-accounts), change `state_bucket_name` in `bootstrap.tf` and the
+The digits at the end make a name collision unlikely, because bucket names are
+global across all AWS accounts. If the name is still taken, replace the digits
+in `state_bucket_name` in `bootstrap.tf` and in the
 `state_bucket` local in `pipeline/main.tf` and `main/main.tf`.
 
 ```
 cd infra/bootstrap
 tofu init
-tofu plan -out=bootstrap.tfplan    # must say: Plan: 8 to add, 0 to change, 0 to destroy
+tofu plan -out=bootstrap.tfplan    # must say: Plan: 9 to add, 0 to change, 0 to destroy
 tofu apply bootstrap.tfplan
 ```
 
@@ -243,9 +244,27 @@ Destroy in reverse order:
    the logs.
 2. `cd infra/pipeline && tofu destroy` removes the pipeline and the GitHub
    connection.
-3. `bootstrap/` is normally kept. Its bucket is protected against
-   `tofu destroy`; to remove it, empty and delete the bucket in the console
-   and schedule the KMS key for deletion.
+3. `bootstrap/` is normally kept, and `tofu destroy` refuses to delete its
+   bucket (`prevent_destroy`). This is on purpose. The bucket holds the state
+   of `pipeline/` and `main/`, which is OpenTofu's only record of what exists
+   in AWS. If the bucket were lost while those resources still existed,
+   OpenTofu could no longer manage them, and they would have to be found and
+   deleted by hand. The KMS key encrypts that state, so losing the key makes
+   the state unreadable, which is just as bad. Keeping both costs about
+   1 USD per month.
+
+   To remove `bootstrap/` as well (for example, to test a deployment from
+   scratch), do it by hand, and only after steps 1 and 2:
+
+   1. In the S3 console, open the state bucket, click **Empty** (this also
+      removes the old versions), then **Delete**.
+   2. In the KMS console, schedule the key with the alias
+      `alias/litepress-tofu-state` for deletion (AWS waits 7 to 30 days),
+      and delete the alias.
+   3. Delete the local files `infra/bootstrap/terraform.tfstate`,
+      `terraform.tfstate.backup`, and `bootstrap.tfplan`. If they are left
+      behind, the next `tofu apply` in `bootstrap/` still believes the old
+      bucket and key exist.
 
 After a new apply of `main/`, repeat the three one-time steps above.
 

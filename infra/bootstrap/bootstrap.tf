@@ -26,7 +26,7 @@ variable "region" {
 variable "state_bucket_name" {
   description = "Globally unique name of the S3 bucket that holds the OpenTofu state."
   type        = string
-  default     = "litepress-tofu-state"
+  default     = "litepress-tofu-state-59376934"
 }
 
 provider "aws" {
