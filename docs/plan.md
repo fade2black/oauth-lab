@@ -76,7 +76,7 @@ used to list as undecided.
 11. Render post and comment bodies as Markdown through `redcarpet` and
     `sanitize` with an allowlist, under the existing Content Security Policy
     (threat A7; requirement INPUT-6). Kept small: one helper method, two
-    view changes, and one test file.
+    view changes, and one test file. ✅
 12. Run the baseline gate (full test suite, RuboCop, Brakeman,
     `bundler-audit`), confirm everything is green, and tag `baseline-clean`.
 
@@ -161,6 +161,23 @@ what the gates must block).
     governance on top of the basic one from Stage B. Phase 8 (Adversarial
     Validation) re-runs the Stage C branches through the improved pipeline;
     comparing that result with step 20 shows what the program now catches.
+22. Add Semgrep to the pipeline (decided 2026-11-23, journal Entry #20), as
+    part of Phases 4 to 6, after Stage C has recorded what the basic
+    pipeline misses without it:
+    a. Run the registry rule sets `p/ruby` and `p/rails` and compare their
+       findings on the Stage C branches with Brakeman's (what each catches,
+       and how many false alarms each raises).
+    b. Write custom rules for this codebase, each aimed at a Stage C bug:
+       `html_safe` or `raw` outside `ApplicationHelper#markdown` (XSS); an
+       outbound HTTP call outside `PostImporter` (SSRF); string
+       interpolation in `where`, `order`, or `find_by_sql` (SQL injection);
+       `JWT.decode` without a fixed `algorithm:` or with verification off;
+       and `==` on a secret instead of a constant-time comparison.
+    c. Try taint mode (from `params` to an HTTP call or SQL) and record
+       what the free edition can and cannot follow.
+    d. Give every custom rule its own test file and run `semgrep --test`.
+    e. Run Semgrep in CodeBuild from the official Docker image, failing the
+       build on a finding; comparing with step 20 shows what Semgrep adds.
 
 ## Accounts
 
@@ -276,8 +293,16 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
   right reason. Full suite: 143 runs, 462 assertions, 0 failures; RuboCop,
   the Brakeman scan, and `bundler-audit` are clean. No infrastructure change
   was needed: the app's security group already allows outbound HTTPS
-  (journal Entry #18). Step 11 (Markdown) is not built yet; **step 11 is
-  next**, then the tag at step 12. On 2026-11-23 step 10 changed
+  (journal Entry #18). Step 11 (Markdown) is done (2026-11-23): `markdown` in
+  `app/helpers/application_helper.rb` renders with `redcarpet` 3.6.1
+  (`escape_html`, `safe_links_only`) and then `sanitize` 7.0.2 with an
+  allowlist; `app/views/posts/show.html.erb` uses it for post and comment
+  bodies. `test/helpers/markdown_test.rb` (7 tests) covers script elements,
+  event handlers, `javascript:` and `data:` links in several spellings, and
+  elements outside the allowlist, and was confirmed to fail against an
+  unsafe helper (journal Entry #19). Full suite: 150 runs, 506 assertions, 0
+  failures; RuboCop, the Brakeman scan, and `bundler-audit` are clean.
+  **Step 12 (the baseline gate and the tag) is next.** On 2026-11-23 step 10 changed
   from a featured-image URL to importing a post body from a URL, which keeps
   the SSRF surface without image handling (journal Entry #17). (Status re-checked against the
   code on 2026-11-23, because this section had not been updated since step 7.)
@@ -317,4 +342,4 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
   Docker image, and pipeline, and the basic pipeline is tried against them,
   before the course phases build the full program.
 - Stage D (course phases): not started (Phases I and II are already done;
-  see CLAUDE.md section 3).
+  see CLAUDE.md section 3). Step 22 (Semgrep) was added on 2026-11-23.

@@ -157,9 +157,10 @@ scripting through Markdown).
   `infra/main/ecs.tf`.
 - **INPUT-6 (safe Markdown).** Post and comment bodies are rendered from
   Markdown by one helper, which converts the text with `redcarpet` and then
-  passes the HTML through `sanitize` with an allowlist (paragraphs, emphasis,
-  headings, lists, block quotes, code, and links with `http`, `https`, or
-  `mailto` targets only). Raw HTML, `<script>`, event-handler attributes such
+  passes the HTML through `sanitize` with an allowlist (paragraphs, line
+  breaks, emphasis, strikethrough, headings, lists, block quotes, code,
+  horizontal rules, and links with `http`, `https`, or `mailto` targets only,
+  marked `rel="nofollow noopener"`). Raw HTML, `<script>`, event-handler attributes such
   as `onerror`, and `javascript:` links never reach the page. The Content
   Security Policy (`script-src 'self'`) remains the second layer. Verified by
   tests that these payloads render as harmless text or are removed.
