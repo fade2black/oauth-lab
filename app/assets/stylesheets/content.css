@@ -295,6 +295,34 @@ tbody tr:last-child td {
   color: var(--text-color);
 }
 
+/* Rendered Markdown: the reset at the top removes all spacing, so it is added back here. */
+
+.post-body p, .post-body ul, .post-body ol, .post-body pre, .post-body blockquote,
+.comment-body p, .comment-body ul, .comment-body ol, .comment-body pre, .comment-body blockquote {
+  margin-bottom: 1em;
+}
+
+.post-body h1, .post-body h2, .post-body h3 {
+  margin: 1.2em 0 0.5em;
+}
+
+.post-body ul, .post-body ol, .comment-body ul, .comment-body ol {
+  padding-left: 1.5em;
+}
+
+.post-body pre, .comment-body pre {
+  padding: 12px;
+  overflow-x: auto;
+  background: var(--chrome-bkg-color);
+  border-radius: 6px;
+}
+
+.post-body blockquote, .comment-body blockquote {
+  padding-left: 12px;
+  color: var(--muted-color);
+  border-left: 3px solid var(--border-color);
+}
+
 .comment {
   margin-bottom: 12px;
   padding: 14px 16px;
