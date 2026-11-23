@@ -69,9 +69,9 @@ Phases I and II (all documentation) are finished. The application has the
 secure OpenID Connect login through Amazon Cognito, posts and drafts,
 comments, the default-deny authorization layer, the client-credentials API,
 and the admin pages, and most of the AWS deployment is built as OpenTofu code.
-Search, importing a post from a URL (which replaced the featured image on
-2026-11-23), and Markdown rendering are still to be built before the baseline
-is tagged; `docs/plan.md` has the current step.
+Search, importing a post from a URL (which replaced the featured image), and
+Markdown rendering are built too. The baseline was deployed from scratch and
+tagged `baseline-clean` on 2026-11-23; `docs/plan.md` has the current step.
 
 **Decision (confirmed 2026-11-17):** build the full baseline feature set first,
 then deploy a basic end-to-end pipeline on AWS (CodePipeline, CodeBuild,

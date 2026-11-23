@@ -79,7 +79,7 @@ used to list as undecided.
     view changes, and one test file. ✅
 12. Run the baseline gate (full test suite, RuboCop, Brakeman,
     `bundler-audit`), confirm everything is green, and tag `baseline-clean`.
-    ✅ (gate green on 2026-11-23; the user commits and tags)
+    ✅ (gate green and tagged `baseline-clean` on 2026-11-23, commit `18b6723`)
 
 ## Stage B - basic end-to-end CI/CD and deployment on AWS
 
@@ -193,7 +193,7 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
 
 ## Status
 
-- Stage A: done on 2026-11-23, pending the `baseline-clean` tag. Step 1 (migrate SQLite to PostgreSQL via docker
+- Stage A: done on 2026-11-23 and tagged `baseline-clean` (commit `18b6723`). Step 1 (migrate SQLite to PostgreSQL via docker
   compose) is done: `Gemfile`, `config/database.yml`, and `db/schema.rb`
   updated, `docker-compose.yml` added, and the full test suite is green
   against Postgres. See `docs/journal.md` Entry #2. Step 2 (`User` model
@@ -311,8 +311,8 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
   then passed every step (setup, RuboCop, `bundler-audit`, Brakeman with 0
   warnings, 150 tests, seeds), and the production image was built and
   checked locally (Ruby 3.4.13, gems load, non-root user `rails`). **Next:
-  the user commits the draft-comment fix and tags `baseline-clean`
-  (the from-scratch redeploy worked on 2026-11-23); then step 17's open items and Stage C.** On 2026-11-23 step 10 changed
+  step 17's open items, then Stage C (the bug branches start from
+  `baseline-clean`).** On 2026-11-23 step 10 changed
   from a featured-image URL to importing a post body from a URL, which keeps
   the SSRF surface without image handling (journal Entry #17). (Status re-checked against the
   code on 2026-11-23, because this section had not been updated since step 7.)
