@@ -293,7 +293,6 @@ tbody tr:last-child td {
   font-size: 15px;
   line-height: 1.7;
   color: var(--text-color);
-  white-space: pre-line;
 }
 
 .comment {

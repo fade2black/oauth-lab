@@ -803,3 +803,50 @@ DNS. They use IP-address URLs, which resolve without a lookup, plus
 `localhost`, and WebMock answers for the remote server. Each rejection was
 checked once by hand for the right reason, so that a test cannot pass
 because the request failed for some other cause.
+
+## Entry #19 - 23 Nov, 2026 - Markdown rendered through two layers
+
+**Decision.** Post and comment bodies are rendered by one helper,
+`markdown`, in two layers. `redcarpet` turns the Markdown into HTML with
+`escape_html` (any HTML typed into the text is shown as text) and
+`safe_links_only` (only safe link schemes become links). `Sanitize` then
+keeps only an allowlist of elements and lets links use only `http`,
+`https`, and `mailto`. Either layer alone would stop the common payloads;
+both are kept so that a mistake or a parser bug in one is caught by the
+other. The Content Security Policy (`script-src 'self'`) is a third layer.
+The helper creates a new renderer on each call instead of sharing one,
+because sharing a `redcarpet` renderer between Puma threads is not
+documented as safe.
+
+**The single `html_safe`.** The helper ends with `.html_safe`, which tells
+Rails not to escape the result. This is the one place in the app where user
+text reaches the page unescaped, and it is safe only because Sanitize runs
+right before it. It is exactly the line the Stage C branch
+`vuln/stored-xss-markdown` will break.
+
+**Testing the tests.** The XSS tests were run once against an unsafe helper
+(plain `redcarpet`, no escaping, no Sanitize). Six of seven failed, including
+the page test, so the tests do detect a missing sanitizer; the seventh only
+checks ordinary formatting. Brakeman reported no warning on the `html_safe`,
+which suggests it will not catch the seeded bug either; Stage C will show
+whether that is true.
+
+## Entry #20 - 23 Nov, 2026 - Semgrep joins the plan
+
+**Decision.** Semgrep will be added to the pipeline in Stage D (plan step
+22), next to Brakeman, not instead of it. Brakeman knows Rails deeply but
+follows fixed checks; it gave no warning on the one `html_safe` in the
+Markdown helper (Entry #19). Semgrep lets us write rules for this codebase:
+for example, "`html_safe` only inside `ApplicationHelper#markdown`" or "no
+outbound HTTP call outside `PostImporter`", which turn our design decisions
+into rules the build enforces.
+
+**Why in Stage D and not now.** Stage C first records what the basic
+pipeline (tests, RuboCop, Brakeman, `bundler-audit`) catches without
+Semgrep. Running the same seeded branches again with Semgrep then shows,
+with evidence, what it adds. This comparison belongs in the Tool Selection
+Report.
+
+**Tooling note.** Semgrep is built with Python and OCaml. The project's
+language rule covers the code we write; Semgrep is a tool we run, with
+rules written in YAML, in the same way Brakeman is a tool we run.

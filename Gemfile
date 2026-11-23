@@ -43,3 +43,7 @@ gem "webmock", "~> 3.34", group: :test
 
 # Guards the post import against server-side request forgery (INPUT-4).
 gem "ssrf_filter", "~> 1.6"
+
+# Markdown for post and comment bodies, rendered through an allowlist (INPUT-6).
+gem "redcarpet", "~> 3.6"
+gem "sanitize", "~> 7.0"

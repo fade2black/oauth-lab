@@ -20,7 +20,7 @@
   by <%= @post.author.name %> ·
   <span class="pill <%= @post.status == "draft" ? "pill-off" : "pill-on" %>"><%= @post.status %></span>
 </p>
-<div class="post-body"><%= simple_format(@post.body) %></div>
+<div class="post-body"><%= markdown(@post.body) %></div>
 
 <div class="content-delimeter">
   <h3>Comments</h3>
@@ -28,7 +28,7 @@
 <% @post.comments.order(created_at: :asc).each do |comment| %>
   <% owns_comment = current_user.present? && current_user == comment.user %>
   <div class="comment">
-    <p><%= comment.body %></p>
+    <div class="comment-body"><%= markdown(comment.body) %></div>
     <span class="muted">by <%= comment.user.name %></span>
     <div class="actions">
       <% if can?(:write, :comment, owner: owns_comment) %>
