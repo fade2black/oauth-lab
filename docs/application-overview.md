@@ -118,6 +118,27 @@ of them allows. A new user starts as a reader and an author.
   verified with a fixed algorithm on each API request. Client secrets stored only
   as SHA-256 hashes; constant-time comparison.
 
+### JSON API for machines
+
+An admin creates an API client on the admin pages and chooses its one role.
+The page shows the client id and the secret once; the secret expires after
+90 days. All endpoints answer in JSON.
+
+| Method and path | What it does | Errors |
+|---|---|---|
+| `POST /oauth/token` | Takes `client_id` and `client_secret` as form fields and returns `{ "access_token", "token_type": "Bearer", "expires_in": 900 }`. The token is valid for 15 minutes. | 401 `invalid_client` for a wrong, revoked, or expired secret; 429 `rate_limited` after 10 attempts per minute from one IP address or for one client id. |
+| `GET /api/posts` | Returns all published posts, newest first, each with `id`, `title`, `body`, `status`, `author`, and `created_at`. | 401 `invalid_token`; 403 `forbidden` if the client's role may not read posts. |
+| `GET /api/posts/:id` | Returns one post with the same fields plus its `comments` (`id`, `body`, `user`, `created_at`). A draft is refused, because no API client role may read drafts. | 401 `invalid_token`; 403 `forbidden`; 404 for an unknown id. |
+
+Every `/api/*` request sends the token in the `Authorization` header:
+
+```
+curl -s -X POST https://litepress.bayram.link/oauth/token \
+  -d client_id=<id> -d client_secret=<secret>
+curl -s https://litepress.bayram.link/api/posts \
+  -H "Authorization: Bearer <access_token>"
+```
+
 ## 8. Administrative functionality
 - Manage users: view users and roles, disable/enable accounts.
 - Manage API clients: create (secret shown once), rotate secret, revoke.

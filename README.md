@@ -1,24 +1,72 @@
-# README
+# Litepress
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+Litepress is a small multi-user blog built with Rails 8. It is the subject of
+an Application Security (AppSec) course project: the application is built
+securely on the `baseline` branch, vulnerabilities are seeded on `vuln/*`
+branches, and a security pipeline must catch them. It runs at
+`https://litepress.bayram.link`.
 
-Things you may want to cover:
+## Features
 
-* Ruby version
+- People log in with Amazon Cognito through OpenID Connect (the
+  authorization code flow with PKCE). The app identifies them by the
+  Cognito `sub` and issuer, never by email.
+- Authors write drafts, publish them as posts, and can import a post body
+  from an `https://` URL that points to a text or Markdown file.
+- Logged-in users comment on published posts. Posts and comments are written
+  in Markdown, which is rendered through an allowlist.
+- Anyone can read and search published posts.
+- Access is role-based and denied by default. The roles are reader, author,
+  editor, moderator, and admin, and the full permission matrix is in
+  `docs/security-requirements.md`.
+- Admins manage users' roles and the API clients.
+- Machines read posts through a JSON API with the OAuth 2.0
+  client-credentials grant; the endpoints are described in
+  `docs/application-overview.md` (section "JSON API for machines").
 
-* System dependencies
+## Technology
 
-* Configuration
+Ruby 3.4.13, Rails 8.1, PostgreSQL, and Puma. In production the app runs as a
+Docker container on Amazon ECS on Fargate, with Amazon RDS for PostgreSQL.
 
-* Database creation
+## Run it locally
 
-* Database initialization
+1. Start PostgreSQL with `docker compose up -d`.
+2. Run `bin/setup --skip-server` to install the gems and create the
+   database.
+3. Login needs a Cognito user pool, which `infra/main/` creates (see
+   below); it already allows `http://localhost:3000` as a callback URL. Put
+   the pool's settings into the development credentials with
+   `bin/rails credentials:edit`:
+   ```yaml
+   cognito:
+     issuer: https://cognito-idp.<region>.amazonaws.com/<pool id>
+     client_id: <client id>
+     client_secret: <client secret>
+     login_domain: https://<prefix>.auth.<region>.amazoncognito.com
+   ```
+   `tofu output` in `infra/main/` prints these values. The credentials file
+   is encrypted, and its key, `config/master.key`, is never committed.
+4. Start the app with `bin/rails server` and open `http://localhost:3000`.
 
-* How to run the test suite
+## Checks
 
-* Services (job queues, cache servers, search engines, etc.)
+- `bin/rails test` runs the test suite.
+- `bin/ci` runs the full gate that the pipeline also runs: setup, RuboCop,
+  `bundler-audit` (vulnerable gems), Brakeman (static analysis with no
+  warnings allowed), the tests, and the seeds.
 
-* Deployment instructions
+## Deploy
 
-* ...
+Everything in AWS is written as OpenTofu code. `infra/README.md` explains how
+to deploy from scratch, how the two pipelines work, how to destroy
+everything, and what it costs.
+
+## Documents
+
+- `docs/application-overview.md` describes the application, its
+  architecture, and the API.
+- `docs/threat-model.md` describes the threats and attack scenarios.
+- `docs/security-requirements.md` lists the security requirements and the
+  permission matrix.
+- `docs/journal.md` is the engineering journal of decisions and findings.
