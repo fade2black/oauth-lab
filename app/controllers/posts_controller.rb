@@ -20,7 +20,11 @@ class PostsController < ApplicationController
     authorize! :create, :draft
     return if performed?
 
-    @post = current_user.posts.new(post_params)
+    attributes = post_params
+    @import_url = attributes.delete(:import_url).to_s.strip
+    @post = current_user.posts.new(attributes)
+    return if @import_url.present? && !import_body
+
     if @post.save
       redirect_to @post
     else
@@ -36,7 +40,7 @@ class PostsController < ApplicationController
     authorize! :write, resource_name, owner: owns_post?
     return if performed?
 
-    if @post.update(post_params)
+    if @post.update(post_params.except(:import_url)) # import is for new posts only
       redirect_to @post
     else
       render :edit, status: :unprocessable_content
@@ -74,7 +78,21 @@ class PostsController < ApplicationController
   end
 
   # Title and body only; author and status are never taken from the form.
+  # import_url is used once by create and never stored (INPUT-3).
   def post_params
-    params.expect(post: [ :title, :body ])
+    params.expect(post: [ :title, :body, :import_url ])
+  end
+
+  # Replaces the body with the text at @import_url. On failure, shows the form
+  # again with a generic error: the reason goes only to the log, so the
+  # author never sees anything about the internal network (INPUT-4).
+  def import_body
+    @post.body = PostImporter.fetch(@import_url)
+  rescue PostImporter::Error => e
+    Rails.logger.warn("post import rejected: #{e.message}")
+    @post.errors.add(:base, "This URL can't be imported. Use a public https:// link " \
+                            "to a text or Markdown file of at most 100 KB.")
+    render :new, status: :unprocessable_content
+    false
   end
 end

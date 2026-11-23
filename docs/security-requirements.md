@@ -142,7 +142,9 @@ scripting through Markdown).
     resolve differently at fetch time (DNS rebinding);
   - checks every redirect target in the same way;
   - accepts only text content types (`text/plain`, `text/markdown`);
-  - stops after 100 KB and after 5 seconds.
+  - gives the whole fetch, redirects included, 5 seconds;
+  - reads the body piece by piece and stops as soon as it passes 100 KB, so a
+    huge file is never held in memory.
 
   A rejected or failed fetch creates no post and shows the author an error
   that does not reveal the internal response. Verified by tests for

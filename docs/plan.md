@@ -70,7 +70,7 @@ used to list as undecided.
     connection goes to the exact address that was checked (no DNS
     rebinding); no redirects to internal hosts; text content types only;
     size (100 KB) and time (5 seconds) limits, using the `ssrf_filter` gem
-    for the address checks (threat A3; requirements INPUT-3 to INPUT-5). This replaced the featured-image URL
+    for the address checks (threat A3; requirements INPUT-3 to INPUT-5). ✅ This replaced the featured-image URL
     on 2026-11-23, because images were too much formatting work for the
     same SSRF surface (journal Entry #17).
 11. Render post and comment bodies as Markdown through `redcarpet` and
@@ -265,9 +265,19 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
   INPUT-1 and INPUT-2. Full suite: 125 runs, 416 assertions, 0 failures;
   RuboCop and the Brakeman scan are clean. `bin/brakeman` itself exits
   non-zero because it runs with `--ensure-latest` and Brakeman 8.1.1 is out
-  (we have 8.1.0); updating the gem is part of step 12. Steps 10 and 11
-  (import post from URL, Markdown) are not built yet; **step 10 is next**,
-  then 11, and the tag at step 12. On 2026-11-23 step 10 changed
+  (we have 8.1.0); updating the gem is part of step 12. Step 10 (import post from URL) is done (2026-11-23):
+  `app/services/post_importer.rb` wraps the `ssrf_filter` gem 1.6.0 and adds
+  the HTTPS-only, text-only, 100 KB, and 5-second limits;
+  `PostsController#create` uses it when the new-post form's URL field is
+  filled, logs the reason for a rejection, and shows the author only a
+  generic error; `update` ignores the field. Tests:
+  `test/services/post_importer_test.rb` (13) and
+  `test/integration/post_import_test.rb` (5), each rejection checked for the
+  right reason. Full suite: 143 runs, 462 assertions, 0 failures; RuboCop,
+  the Brakeman scan, and `bundler-audit` are clean. No infrastructure change
+  was needed: the app's security group already allows outbound HTTPS
+  (journal Entry #18). Step 11 (Markdown) is not built yet; **step 11 is
+  next**, then the tag at step 12. On 2026-11-23 step 10 changed
   from a featured-image URL to importing a post body from a URL, which keeps
   the SSRF surface without image handling (journal Entry #17). (Status re-checked against the
   code on 2026-11-23, because this section had not been updated since step 7.)

@@ -760,3 +760,46 @@ still has no task role (Entry #14), so even an unguarded fetch cannot steal
 AWS credentials. Cross-site scripting through imported Markdown is not a new
 risk: imported text goes into the same body column as typed text and is
 covered by the Markdown sanitizer of step 11 (threat A7).
+
+## Entry #18 - 23 Nov, 2026 - Guarding the post import with ssrf_filter
+
+**Decision.** The import fetch goes through the `ssrf_filter` gem (version
+1.6.0, maintained, released September 2026) instead of a hand-written
+address check. The gem resolves the hostname, rejects every reserved range
+(loopback, private, link-local including `169.254.170.2`, IPv4-mapped IPv6
+forms such as `::ffff:127.0.0.1`, and more), connects to the address it
+checked so DNS rebinding fails, and checks each redirect again. Our wrapper,
+`PostImporter`, adds what the gem does not do: HTTPS only, text content
+types only, a 5-second limit on the whole fetch (`Timeout.timeout`), a
+100 KB limit on the body (read piece by piece, stopping as soon as it is
+passed), and a refusal of bodies that are not UTF-8 or
+contain NUL bytes (PostgreSQL rejects those).
+
+**Denial of service, found and fixed.** A simplified version checked the size
+only after the whole download. In 5 seconds a fast server can send a few
+hundred MB, the container has 512 MB of memory and three Puma threads, and
+Cognito sign-up is open, so three parallel imports could have crashed the
+app. The fetch now reads the body piece by piece and stops as soon as it
+passes 100 KB, while `Timeout.timeout` still limits the time (no socket
+timeouts or extra clock in our code). The tests confirm that an oversized
+body is rejected, but they cannot show that the download stops early:
+WebMock delivers a fake body in one piece, and a real local test server is
+refused by the guard itself because it runs on `localhost`.
+
+**Why not our own check.** A correct address check is longer than it looks:
+the gem's list of blocked IPv6 forms alone shows how many encodings of
+"localhost" exist. Writing it ourselves would add code to maintain and a
+likely gap. The naive version, a check of the URL text, is exactly what the
+Stage C branch `vuln/ssrf-import` will plant.
+
+**Finding.** The network cannot stop SSRF here. The app's security group
+allows outbound HTTPS to any address because the app needs Cognito and AWS
+services, and security groups do not filter traffic to the link-local
+metadata endpoint at all. The app-level guard is therefore the main
+control, and the missing task role (Entry #14) is the backstop.
+
+**Testing note.** Minitest 6 no longer ships `stub`, so the tests do not fake
+DNS. They use IP-address URLs, which resolve without a lookup, plus
+`localhost`, and WebMock answers for the remote server. Each rejection was
+checked once by hand for the right reason, so that a test cannot pass
+because the request failed for some other cause.
