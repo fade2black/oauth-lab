@@ -97,8 +97,9 @@ the laptop and which the pipeline can never change, and `infra/main/`
 
 13. Write a `Dockerfile` (pinned base image, non-root user) and a
     `buildspec.yml` for AWS CodeBuild that runs the test suite, Brakeman,
-    `bundler-audit`, and gitleaks, then builds the image and pushes it to
-    Amazon ECR (Elastic Container Registry) with image scanning on. (partly done: gitleaks is not run yet; see Status)
+    and `bundler-audit`, then builds the image and pushes it to Amazon ECR
+    (Elastic Container Registry) with image scanning on. ✅ (gitleaks moved
+    to step 21)
 14. Provision the AWS resources: a VPC (virtual private cloud) with public
     and private subnets; Amazon RDS for PostgreSQL in the private subnets
     (TLS required, least-privilege database role); an ECS (Elastic Container
@@ -114,16 +115,16 @@ the laptop and which the pipeline can never change, and `infra/main/`
     `infra/bootstrap/`. The app pipeline takes the source from GitHub, runs
     the CodeBuild stage from step 13, then deploys to ECS; a failing check
     stops it before deployment. The infrastructure pipeline runs
-    `tofu fmt -check`, `tofu validate`, an infrastructure-as-code scanner, and
     `tofu plan`, stops at a manual approval (notified through SNS), and then
     applies exactly the approved plan to `infra/main/`. From here on, nobody
-    applies `infra/main/` from a laptop. (partly done: no `tofu fmt -check`, `tofu validate`, or scanner yet; see Status)
-17. Set the production-only configuration (a `config.hosts` allowlist for
-    `litepress.bayram.link` and a shared cache store, so sessions and
-    rate-limit counters survive across containers), send logs to Amazon
+    applies `infra/main/` from a laptop. ✅ (the pipelines live in
+    `infra/pipeline/`; `tofu fmt -check`, `tofu validate`, and the
+    infrastructure-as-code scanner moved to step 22)
+17. Send logs to Amazon
     CloudWatch Logs with basic alarms delivered through Amazon SNS (Simple
     Notification Service), deploy, and confirm login works end-to-end at
-    `https://litepress.bayram.link`. (partly done: `config.hosts` and the shared cache store are missing; see Status)
+    `https://litepress.bayram.link`. ✅ (the `config.hosts` allowlist and
+    the shared cache store moved to step 23)
 
 ## Stage C - seed vulnerabilities and try out the pipeline
 
@@ -131,38 +132,80 @@ The baseline stays clean: every seeded bug lives on its own `vuln/<name>`
 branch with an `ATTACK.md` (what the bug is, how to exploit it, what should
 catch it). The existing `vuln/login-csrf-unbound-state` branch was built on
 Entra and is redone on Cognito here. The first try-out is expected to miss
-some bugs; those misses are the evidence for Stage D (which tools to add,
+some bugs; those misses are the evidence for Stages D and E (which tools to add,
 what the gates must block).
 
-18. Seed application-code bugs, one branch each: SQL injection in search,
-    SSRF in post import (reading the ECS task metadata endpoint into a
-    draft), stored XSS through Markdown, a JWT check that accepts `alg:none`, a plain `==`
-    secret comparison, a missing `authorize!`, a draft readable by other
-    users, and login CSRF through an unbound `state`.
-19. Seed bugs in the secrets, dependencies, and AWS/DevOps artifacts, one
-    branch each: a committed key or `.env` file, a secret written in plain
-    text in `buildspec.yml` or the ECS task definition, an old vulnerable gem
-    in `Gemfile.lock`, a container running as root, an unpinned or outdated
-    base image, a secret baked into the image, an over-broad IAM (Identity
-    and Access Management) role for CodeBuild or the ECS task (`"Action":
-    "*"`), a database security group open to the internet, CloudTrail
-    turned off, and an OpenTofu state bucket left unencrypted or public. The
-    infrastructure bugs are planted in the OpenTofu code, where the
-    infrastructure-as-code scanner should catch them.
-20. Run every branch through the Stage B pipeline and record, per bug,
-    whether it was caught and by which check. This record is the "before"
-    result that Stage D improves on.
+18. Build the check gate first (the two-layer flow, decided 2026-11-23,
+    journal Entry #23), so every bug branch is checked as soon as it is
+    pushed:
+    a. Add a GitHub Actions workflow, `.github/workflows/ci.yml`, that runs
+       `bin/ci` in the `ruby:3.4.13-slim` image, with a PostgreSQL service
+       for the tests, on every push to any branch and on every pull
+       request. It only checks and never deploys, so a missed bug never
+       goes live, and it works while AWS is torn down.
+    b. Protect `baseline` on GitHub: changes arrive only through a pull
+       request, the workflow must be green before the merge, and direct
+       pushes are blocked. Merging is then the gate to deployment. (On a
+       free GitHub account this works only for a public repository.)
+    c. The AWS app pipeline stays as the second layer: a merge to
+       `baseline` starts it, it runs `bin/ci` again on the exact merged
+       commit, adds the checks only AWS can do (for example the ECR image
+       scan), and then deploys.
+    d. Test the gate with a harmless branch: the run goes green, and a pull
+       request cannot be merged until it does.
+19. Seed the bugs, one `vuln/<name>` branch each, starting from
+    `baseline-clean`, and push each one through the gate:
+    a. Application-code bugs: SQL injection in search, SSRF in post import
+       (reading the ECS task metadata endpoint into a draft), stored XSS
+       through Markdown, a JWT check that accepts `alg:none`, a plain `==`
+       secret comparison, a missing `authorize!`, a draft readable by other
+       users, and login CSRF through an unbound `state`.
+    b. Bugs in the secrets, dependencies, and AWS/DevOps artifacts: a
+       committed key or `.env` file, a secret written in plain text in
+       `buildspec.yml` or the ECS task definition, an old vulnerable gem in
+       `Gemfile.lock`, a container running as root, an unpinned or outdated
+       base image, a secret baked into the image, an over-broad IAM
+       (Identity and Access Management) role for CodeBuild or the ECS task
+       (`"Action": "*"`), a database security group open to the internet,
+       CloudTrail turned off, and an OpenTofu state bucket left unencrypted
+       or public. The infrastructure bugs are planted in the OpenTofu code,
+       where the infrastructure-as-code scanner should catch them.
+20. Record the result: for each bug branch, open a pull request into
+    `baseline` and record whether the gate caught the bug and by which
+    check, with a screenshot of the failed run and of the finding in its
+    log (or of the green run for a miss). Never merge a bug branch. This
+    record is the "before" result that Stages D and E improve on.
 
-## Stage D - resume the course phases
+## Stage D - harden the CI/CD pipeline and the deployment
 
-21. Return to Phase 3 (Manual Security Review) and proceed through Phase 4
+These items were left over from Stage B (moved here on 2026-11-23). The
+Stage C bugs do not depend on them; a bug they would have caught counts as a
+miss in the step 20 result, and running the branches again after this stage
+shows what each check adds.
+
+21. Add gitleaks to the GitHub Actions workflow (and to `buildspec.yml`
+    as the second layer) so it scans the repository, including its
+    history, for secrets and fails the check on a finding.
+22. Add `tofu fmt -check`, `tofu validate`, and an infrastructure-as-code
+    scanner to the GitHub Actions workflow and to the infrastructure
+    pipeline, before `tofu plan`; a finding
+    stops the pipeline before the manual approval.
+23. Set the remaining production configuration: a `config.hosts` allowlist
+    for `litepress.bayram.link`, and a shared cache store (Solid Cache, which
+    keeps the cache in PostgreSQL) so sessions and rate-limit counters
+    survive across containers; then run more than one container, deploy,
+    and confirm login works end-to-end.
+
+## Stage E - resume the course phases
+
+24. Return to Phase 3 (Manual Security Review) and proceed through Phase 4
     onward (Tool Selection, DevSecOps Pipeline, Security Gates, Hardening,
     Adversarial Validation, Findings Management, Developer Enablement,
     OWASP/CWE Mapping, Security Metrics), building the heavier pipeline and
-    governance on top of the basic one from Stage B. Phase 8 (Adversarial
+    governance on top of the one from Stages B and D. Phase 8 (Adversarial
     Validation) re-runs the Stage C branches through the improved pipeline;
     comparing that result with step 20 shows what the program now catches.
-22. Add Semgrep to the pipeline (decided 2026-11-23, journal Entry #20), as
+25. Add Semgrep to the pipeline (decided 2026-11-23, journal Entry #20), as
     part of Phases 4 to 6, after Stage C has recorded what the basic
     pipeline misses without it:
     a. Run the registry rule sets `p/ruby` and `p/rails` and compare their
@@ -311,37 +354,44 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
   then passed every step (setup, RuboCop, `bundler-audit`, Brakeman with 0
   warnings, 150 tests, seeds), and the production image was built and
   checked locally (Ruby 3.4.13, gems load, non-root user `rails`). **Next:
-  step 17's open items, then Stage C (the bug branches start from
-  `baseline-clean`).** On 2026-11-23 step 10 changed
+  Stage C, step 18: build the check gate (GitHub Actions and branch
+  protection), then seed the bug branches from `baseline-clean` (step 19).
+  The Stage C bugs do not depend on Stage D (gitleaks, the
+  infrastructure checks, `config.hosts`, and the cache store); any bug
+  Stage D would have caught is recorded as a miss in the "before" result.** On 2026-11-23 step 10 changed
   from a featured-image URL to importing a post body from a URL, which keeps
   the SSRF surface without image handling (journal Entry #17). (Status re-checked against the
   code on 2026-11-23, because this section had not been updated since step 7.)
-- Stage B (AWS): mostly built early, before steps 9 to 11, while step 8 was
+- Stage B (AWS): done; its open items moved to Stage D on 2026-11-23. It was
+  mostly built early, before steps 9 to 11, while step 8 was
   being deployed (journal Entries #13 to #16). Per step, as checked in the
   repository on 2026-11-23:
-  - Step 13 is done except for gitleaks: the `Dockerfile` exists, and
+  - Step 13 is done (gitleaks moved to step 21): the `Dockerfile` exists, and
     `buildspec.yml` runs `bin/ci` (RuboCop, `bundler-audit`, Brakeman, the
     tests) in the production Ruby image, then pushes the image to ECR and
     records its tag in the SSM parameter `/litepress/image-tag` (Entry #16).
-    gitleaks is not run yet.
   - Step 14 is done as code in `infra/main/` (`network.tf`, `database.tf`,
     `ecs.tf`, `alb.tf`, `dns.tf`, `monitoring.tf` with CloudTrail).
   - Step 15 is done: `infra/main/secrets.tf` holds three secrets that are
     injected into the ECS task at runtime (Entry #15), and the app container
     has no AWS permissions (Entry #14).
-  - Step 16 is partly done. The app pipeline and the infrastructure pipeline
+  - Step 16 is done. The app pipeline and the infrastructure pipeline
     with its manual approval now live in their own folder,
     `infra/pipeline/` (not in `infra/bootstrap/` as step 16 says). The
     infrastructure pipeline plans with a read-only role and
-    `-refresh=false` (Entry #15). It does not yet run `tofu fmt -check`,
-    `tofu validate`, or an infrastructure-as-code scanner.
-  - Step 17 is partly done. The app was deployed and served at
+    `-refresh=false` (Entry #15). `tofu fmt -check`, `tofu validate`, and
+    the scanner moved to step 22.
+  - Step 17 is done. The app was deployed and served at
     `https://litepress.bayram.link` (Entry #16), and CloudWatch log metric
     filters and alarms exist (failed logins, 401, 403, 5xx, unhealthy
     hosts). The `config.hosts` allowlist is still commented out in
     `config/environments/production.rb`, and no shared cache store is set;
     instead, the service runs one app container (commit "Run one app
-    container"), so sessions and rate-limit counters stay consistent.
+    container"), so sessions and rate-limit counters stay consistent. Both
+    moved to step 23.
+  - On 2026-11-23 the user tore down `main/` and `pipeline/` after
+    tagging, to save cost; `bootstrap/` and its state are kept, so the next
+    deploy starts at `pipeline/`. The app is down until then.
   - On 2026-11-23 the user redeployed from scratch by following the README
     (bootstrap, pipeline, main), and the app works at
     `https://litepress.bayram.link`. The state bucket was renamed to
@@ -363,5 +413,8 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
   2026-11-18 so that bugs are planted in the code, secrets, dependencies,
   Docker image, and pipeline, and the basic pipeline is tried against them,
   before the course phases build the full program.
-- Stage D (course phases): not started (Phases I and II are already done;
-  see CLAUDE.md section 3). Step 22 (Semgrep) was added on 2026-11-23.
+- Stage D (CI/CD and deployment hardening): not started. Created on
+  2026-11-23 from Stage B's open items (steps 21 to 23).
+- Stage E (course phases): not started (Phases I and II are already done;
+  see CLAUDE.md section 3). Step 25 (Semgrep) was added on 2026-11-23; it
+  was step 22 in Stage D before Stage D was inserted.
