@@ -123,7 +123,7 @@ the laptop and which the pipeline can never change, and `infra/main/`
     rate-limit counters survive across containers), send logs to Amazon
     CloudWatch Logs with basic alarms delivered through Amazon SNS (Simple
     Notification Service), deploy, and confirm login works end-to-end at
-    `https://litepress.bayram.link`. (partly done: `config.hosts` and the shared cache store are missing, and the app is currently down; see Status)
+    `https://litepress.bayram.link`. (partly done: `config.hosts` and the shared cache store are missing; see Status)
 
 ## Stage C - seed vulnerabilities and try out the pipeline
 
@@ -311,8 +311,8 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
   then passed every step (setup, RuboCop, `bundler-audit`, Brakeman with 0
   warnings, 150 tests, seeds), and the production image was built and
   checked locally (Ruby 3.4.13, gems load, non-root user `rails`). **Next:
-  the user commits, tags `baseline-clean`, redeploys through the pipeline,
-  and tries the app; then step 17's open items and Stage C.** On 2026-11-23 step 10 changed
+  the user commits the CSS fix and tags `baseline-clean`
+  (the from-scratch redeploy worked on 2026-11-23); then step 17's open items and Stage C.** On 2026-11-23 step 10 changed
   from a featured-image URL to importing a post body from a URL, which keeps
   the SSRF surface without image handling (journal Entry #17). (Status re-checked against the
   code on 2026-11-23, because this section had not been updated since step 7.)
@@ -342,8 +342,14 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
     `config/environments/production.rb`, and no shared cache store is set;
     instead, the service runs one app container (commit "Run one app
     container"), so sessions and rate-limit counters stay consistent.
-  - On 2026-11-23 the app was not live: `litepress.bayram.link` had no DNS
-    record. A redeploy is needed before Stage C.
+  - On 2026-11-23 the user redeployed from scratch by following the README
+    (bootstrap, pipeline, main), and the app works at
+    `https://litepress.bayram.link`. The state bucket was renamed to
+    `litepress-tofu-state-59376934` to avoid name collisions, and the
+    README now explains why `bootstrap/` is kept and how to remove it by
+    hand. Testing showed that the search and import fields were unstyled,
+    because `form.css` did not style `type="search"` and `type="url"`
+    inputs; both types were added.
   - On 2026-11-23 the user decided against deploying into the course
     provider's AWS account, because the domain's Route 53 zone lives in the
     user's own account.
