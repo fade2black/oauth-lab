@@ -16,6 +16,12 @@
     <%= form.label :body %>
     <%= form.text_area :body, rows: 12 %>
   </div>
+  <% unless @post.persisted? %>
+    <div class="form-group">
+      <%= form.label :import_url, "Or import the body from a URL (https, text or Markdown, at most 100 KB)" %>
+      <%= form.url_field :import_url, value: @import_url %>
+    </div>
+  <% end %>
   <div class="form-buttons">
     <%= form.submit %>
     <%= link_to "Cancel", @post.persisted? ? post_path(@post) : posts_path, class: "button-link-plain" %>
