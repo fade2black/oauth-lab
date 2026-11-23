@@ -833,15 +833,15 @@ whether that is true.
 
 ## Entry #20 - 23 Nov, 2026 - Semgrep joins the plan
 
-**Decision.** Semgrep will be added to the pipeline in Stage D (plan step
-22), next to Brakeman, not instead of it. Brakeman knows Rails deeply but
+**Decision.** Semgrep will be added to the pipeline in Stage E (plan step
+25; it was Stage D, step 22, when this entry was written), next to Brakeman, not instead of it. Brakeman knows Rails deeply but
 follows fixed checks; it gave no warning on the one `html_safe` in the
 Markdown helper (Entry #19). Semgrep lets us write rules for this codebase:
 for example, "`html_safe` only inside `ApplicationHelper#markdown`" or "no
 outbound HTTP call outside `PostImporter`", which turn our design decisions
 into rules the build enforces.
 
-**Why in Stage D and not now.** Stage C first records what the basic
+**Why in Stage E and not now.** Stage C first records what the basic
 pipeline (tests, RuboCop, Brakeman, `bundler-audit`) catches without
 Semgrep. Running the same seeded branches again with Semgrep then shows,
 with evidence, what it adds. This comparison belongs in the Tool Selection
@@ -900,3 +900,31 @@ said. Only a person using the app noticed. The test suite encoded the
 mistake, which shows that tests prove the code matches the intent, not
 that the intent is right. Rules like this belong in the requirements
 first, and manual testing of the deployed app is part of the process.
+
+## Entry #23 - 23 Nov, 2026 - Two layers: GitHub Actions checks, AWS deploys
+
+**Problem.** Stage C needs every bug branch checked, but the AWS app
+pipeline listens only to `baseline`, and it deploys whatever passes. A bug
+that the checks miss, which Stage C expects, would go live at
+`litepress.bayram.link`. Checking bug branches through AWS also requires a
+running deployment, at about 1.50 USD per day.
+
+**Decision.** Use the common two-layer flow:
+
+1. **GitHub Actions** runs `bin/ci` on every push and pull request, on
+   every branch. It only checks and never deploys.
+2. **Branch protection** on `baseline` allows changes only through a pull
+   request whose checks are green. Merging becomes the gate to deployment.
+3. **The AWS pipeline** starts on a merge to `baseline`, runs `bin/ci`
+   again on the exact merged commit, adds what only AWS can check (for
+   example the ECR image scan, and later tests against the deployed app),
+   and then deploys.
+
+**Why.** Developers get feedback on every push, before review. Nothing
+reaches production without passing both layers. Bug branches are checked
+without deploying anything, and without AWS running. Both layers run the
+same `bin/ci`, so "caught by GitHub Actions" also means "would be caught by
+the AWS pipeline". This goes slightly against the "AWS wherever one fits"
+choice of Entry #12, but the source and Dependabot already live on GitHub,
+and checking every branch while deploying only from the main branch is a
+standard industry pattern.
