@@ -1,0 +1,37 @@
+<div class="content-header">
+  <h2>Search</h2>
+</div>
+
+<%= form_with url: search_path, method: :get, class: "form-ui" do |form| %>
+  <div class="form-group">
+    <%= form.label :q, "Search published posts" %>
+    <%= form.search_field :q, value: @query, maxlength: SearchController::MAX_LENGTH %>
+  </div>
+  <div class="form-buttons">
+    <%= form.submit "Search", name: nil %>
+  </div>
+<% end %>
+
+<% if @posts %>
+  <div class="content-delimeter">
+    <h3>Results</h3>
+  </div>
+  <% if @posts.any? %>
+    <table>
+      <thead>
+        <tr><th>Title</th><th>Author</th><th>Date</th></tr>
+      </thead>
+      <tbody>
+        <% @posts.each do |post| %>
+          <tr>
+            <td><%= link_to post.title, post_path(post) %></td>
+            <td><%= post.author.name %></td>
+            <td class="muted"><%= post.created_at.to_date %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p class="muted">No posts found.</p>
+  <% end %>
+<% end %>

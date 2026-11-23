@@ -112,6 +112,56 @@ access uses client credentials. These requirements address threats A4 (JWT forge
 - **AUTHN-11 (brute-force resistance).** `POST /oauth/token` is rate-limited
   (<= 10 requests/minute per client id and per source IP).
 
+## Input handling
+These requirements address threats A6 (SQL injection through search), A3
+(server-side request forgery through post import), and A7 (stored cross-site
+scripting through Markdown).
+
+- **INPUT-1 (search scope).** `GET /search` is open to anyone, including
+  anonymous visitors, and returns only published posts; a draft never appears
+  in a result, whoever searches. It shows at most 10 matches, newest first,
+  each as the title (linked to the post), the author's name, and the date,
+  with no excerpt of the body. Verified by test.
+- **INPUT-2 (bound search query).** The search text is passed to the database
+  only as a bound parameter and never concatenated into SQL. The `LIKE`
+  wildcards `%` and `_` in the text are escaped, so they match only
+  themselves. Text longer than 100 characters is rejected. Verified by tests
+  that an injection payload such as `' OR 1=1 --` returns no extra rows and
+  that `%` matches only a literal `%`.
+- **INPUT-3 (import is author-only and one-time).** Importing a post body from
+  a URL requires the `create draft` grant. The server fetches the URL once,
+  stores the fetched text as the body of a new draft, and does not store the
+  URL. Verified by test.
+- **INPUT-4 (guarded fetch).** Every import goes through one guarded fetcher,
+  which:
+  - accepts only `https://` URLs;
+  - resolves the hostname and rejects loopback, private, link-local, and other
+    non-public addresses, including the ECS task metadata endpoint
+    `169.254.170.2`;
+  - connects to the exact address it checked, so that a hostname cannot
+    resolve differently at fetch time (DNS rebinding);
+  - checks every redirect target in the same way;
+  - accepts only text content types (`text/plain`, `text/markdown`);
+  - stops after 100 KB and after 5 seconds.
+
+  A rejected or failed fetch creates no post and shows the author an error
+  that does not reveal the internal response. Verified by tests for
+  `localhost`, `169.254.170.2`, a private address, `http://`, a redirect to an
+  internal host, a wrong content type, an oversized file, and one successful
+  import.
+- **INPUT-5 (no credentials behind the fetcher).** The ECS task has no IAM task
+  role, so even if INPUT-4 fails, the metadata endpoint holds no AWS
+  credentials (journal Entry #14). Verified by the OpenTofu code in
+  `infra/main/ecs.tf`.
+- **INPUT-6 (safe Markdown).** Post and comment bodies are rendered from
+  Markdown by one helper, which converts the text with `redcarpet` and then
+  passes the HTML through `sanitize` with an allowlist (paragraphs, emphasis,
+  headings, lists, block quotes, code, and links with `http`, `https`, or
+  `mailto` targets only). Raw HTML, `<script>`, event-handler attributes such
+  as `onerror`, and `javascript:` links never reach the page. The Content
+  Security Policy (`script-src 'self'`) remains the second layer. Verified by
+  tests that these payloads render as harmless text or are removed.
+
 ## Secrets management
 These requirements address threat A5 (secret exposure).
 

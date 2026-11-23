@@ -54,16 +54,29 @@ used to list as undecided.
    c. Key users by `sub` + `iss` instead of `oid` + `tid` (migration), and
       reset the local development users.
    d. Rewrite the fake identity provider used in tests, get the full suite
-      green, and log in by hand against the real user pool.
-9. Add post search (`GET /search`): published posts only, matched by title or
-   body, with every query built from bound parameters (threat A6).
-10. Add an optional featured-image URL to posts, fetched by the server
-    through a guarded fetcher: HTTPS only, private and link-local addresses
-    blocked (including the instance metadata endpoint `169.254.169.254`), no
-    redirects to internal hosts, content-type and size limits (threat A3).
+      green, and log in by hand against the real user pool. ✅
+9. Add post search (`GET /search`), open to anyone: published posts only,
+   matched by title or body, with the query built from bound parameters and
+   `LIKE` wildcards escaped; text over 100 characters is rejected. The page
+   shows at most 10 matches, newest first, as title, author, and date, with
+   no excerpt and no pagination (threat A6; requirements INPUT-1 and
+   INPUT-2). ✅
+10. Add "import post from URL": the new-post form gets an optional URL
+    field; the server fetches the text or Markdown file at that URL once and
+    stores its text as the body of a new draft (the URL itself is not
+    stored). The fetch goes through a guarded fetcher: HTTPS only; the
+    hostname is resolved and private, loopback, and link-local addresses are
+    rejected (including the ECS task metadata endpoint `169.254.170.2`); the
+    connection goes to the exact address that was checked (no DNS
+    rebinding); no redirects to internal hosts; text content types only;
+    size (100 KB) and time (5 seconds) limits, using the `ssrf_filter` gem
+    for the address checks (threat A3; requirements INPUT-3 to INPUT-5). This replaced the featured-image URL
+    on 2026-11-23, because images were too much formatting work for the
+    same SSRF surface (journal Entry #17).
 11. Render post and comment bodies as Markdown through `redcarpet` and
     `sanitize` with an allowlist, under the existing Content Security Policy
-    (threat A7).
+    (threat A7; requirement INPUT-6). Kept small: one helper method, two
+    view changes, and one test file.
 12. Run the baseline gate (full test suite, RuboCop, Brakeman,
     `bundler-audit`), confirm everything is green, and tag `baseline-clean`.
 
@@ -84,7 +97,7 @@ the laptop and which the pipeline can never change, and `infra/main/`
 13. Write a `Dockerfile` (pinned base image, non-root user) and a
     `buildspec.yml` for AWS CodeBuild that runs the test suite, Brakeman,
     `bundler-audit`, and gitleaks, then builds the image and pushes it to
-    Amazon ECR (Elastic Container Registry) with image scanning on.
+    Amazon ECR (Elastic Container Registry) with image scanning on. (partly done: gitleaks is not run yet; see Status)
 14. Provision the AWS resources: a VPC (virtual private cloud) with public
     and private subnets; Amazon RDS for PostgreSQL in the private subnets
     (TLS required, least-privilege database role); an ECS (Elastic Container
@@ -92,10 +105,10 @@ the laptop and which the pipeline can never change, and `infra/main/`
     with an ACM (AWS Certificate Manager) certificate for
     `litepress.bayram.link`, validated through Route 53, the domain's DNS
     service; and AWS CloudTrail for an audit record of every change made in
-    the AWS account.
+    the AWS account. ✅
 15. Store the secrets (the Cognito client secret, the database credentials,
     and the JWT signing key) in AWS Secrets Manager and inject them into the
-    ECS task at runtime; confirm none are committed or baked into the image.
+    ECS task at runtime; confirm none are committed or baked into the image. ✅
 16. Build two pipelines in AWS CodePipeline, both defined in
     `infra/bootstrap/`. The app pipeline takes the source from GitHub, runs
     the CodeBuild stage from step 13, then deploys to ECS; a failing check
@@ -103,13 +116,13 @@ the laptop and which the pipeline can never change, and `infra/main/`
     `tofu fmt -check`, `tofu validate`, an infrastructure-as-code scanner, and
     `tofu plan`, stops at a manual approval (notified through SNS), and then
     applies exactly the approved plan to `infra/main/`. From here on, nobody
-    applies `infra/main/` from a laptop.
+    applies `infra/main/` from a laptop. (partly done: no `tofu fmt -check`, `tofu validate`, or scanner yet; see Status)
 17. Set the production-only configuration (a `config.hosts` allowlist for
     `litepress.bayram.link` and a shared cache store, so sessions and
     rate-limit counters survive across containers), send logs to Amazon
     CloudWatch Logs with basic alarms delivered through Amazon SNS (Simple
     Notification Service), deploy, and confirm login works end-to-end at
-    `https://litepress.bayram.link`.
+    `https://litepress.bayram.link`. (partly done: `config.hosts` and the shared cache store are missing, and the app is currently down; see Status)
 
 ## Stage C - seed vulnerabilities and try out the pipeline
 
@@ -121,8 +134,8 @@ some bugs; those misses are the evidence for Stage D (which tools to add,
 what the gates must block).
 
 18. Seed application-code bugs, one branch each: SQL injection in search,
-    SSRF in the image fetcher (reaching the ECS task metadata endpoint), stored
-    XSS through Markdown, a JWT check that accepts `alg:none`, a plain `==`
+    SSRF in post import (reading the ECS task metadata endpoint into a
+    draft), stored XSS through Markdown, a JWT check that accepts `alg:none`, a plain `==`
     secret comparison, a missing `authorize!`, a draft readable by other
     users, and login CSRF through an unbound `state`.
 19. Seed bugs in the secrets, dependencies, and AWS/DevOps artifacts, one
@@ -241,11 +254,54 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
   they became steps 9 to 11 (originally 8 to 10). Full suite: 115 runs, 388
   assertions, 0 failures. Then the user moved the project from Azure to AWS
   and from Entra ID to Cognito (journal Entry #12); the login switch became
-  step 8 and is next. The documents already describe Cognito and AWS; the
-  code still uses Entra until step 8 is done. The tag is step 12. On
-  2026-11-19 OpenTofu was chosen for all infrastructure (journal Entry #13);
-  step 8a starts with the state bucket in `infra/bootstrap/`.
-- Stage B (AWS): not started.
+  step 8. On 2026-11-19 OpenTofu was chosen for all infrastructure (journal
+  Entry #13). Step 8 is done: human login runs through Amazon Cognito
+  (`app/services/cognito/`: discovery, ID-token checks of `iss`, `aud`,
+  `token_use`, and `nonce`), users are keyed by `sub` + `iss`, no Entra code
+  is left in `app/`, `config/`, or `test/`, sign-up requires a display name,
+  and the Cognito settings live in one Secrets Manager secret. Step 9 (search) is done (2026-11-23): `GET /search` (`SearchController`,
+  `Post.search`, `app/views/search/index.html.erb`, a "Search" link in the
+  sidebar) with 9 tests in `test/integration/search_test.rb` covering
+  INPUT-1 and INPUT-2. Full suite: 125 runs, 416 assertions, 0 failures;
+  RuboCop and the Brakeman scan are clean. `bin/brakeman` itself exits
+  non-zero because it runs with `--ensure-latest` and Brakeman 8.1.1 is out
+  (we have 8.1.0); updating the gem is part of step 12. Steps 10 and 11
+  (import post from URL, Markdown) are not built yet; **step 10 is next**,
+  then 11, and the tag at step 12. On 2026-11-23 step 10 changed
+  from a featured-image URL to importing a post body from a URL, which keeps
+  the SSRF surface without image handling (journal Entry #17). (Status re-checked against the
+  code on 2026-11-23, because this section had not been updated since step 7.)
+- Stage B (AWS): mostly built early, before steps 9 to 11, while step 8 was
+  being deployed (journal Entries #13 to #16). Per step, as checked in the
+  repository on 2026-11-23:
+  - Step 13 is done except for gitleaks: the `Dockerfile` exists, and
+    `buildspec.yml` runs `bin/ci` (RuboCop, `bundler-audit`, Brakeman, the
+    tests) in the production Ruby image, then pushes the image to ECR and
+    records its tag in the SSM parameter `/litepress/image-tag` (Entry #16).
+    gitleaks is not run yet.
+  - Step 14 is done as code in `infra/main/` (`network.tf`, `database.tf`,
+    `ecs.tf`, `alb.tf`, `dns.tf`, `monitoring.tf` with CloudTrail).
+  - Step 15 is done: `infra/main/secrets.tf` holds three secrets that are
+    injected into the ECS task at runtime (Entry #15), and the app container
+    has no AWS permissions (Entry #14).
+  - Step 16 is partly done. The app pipeline and the infrastructure pipeline
+    with its manual approval now live in their own folder,
+    `infra/pipeline/` (not in `infra/bootstrap/` as step 16 says). The
+    infrastructure pipeline plans with a read-only role and
+    `-refresh=false` (Entry #15). It does not yet run `tofu fmt -check`,
+    `tofu validate`, or an infrastructure-as-code scanner.
+  - Step 17 is partly done. The app was deployed and served at
+    `https://litepress.bayram.link` (Entry #16), and CloudWatch log metric
+    filters and alarms exist (failed logins, 401, 403, 5xx, unhealthy
+    hosts). The `config.hosts` allowlist is still commented out in
+    `config/environments/production.rb`, and no shared cache store is set;
+    instead, the service runs one app container (commit "Run one app
+    container"), so sessions and rate-limit counters stay consistent.
+  - On 2026-11-23 the app was not live: `litepress.bayram.link` had no DNS
+    record. A redeploy is needed before Stage C.
+  - On 2026-11-23 the user decided against deploying into the course
+    provider's AWS account, because the domain's Route 53 zone lives in the
+    user's own account.
 - Stage C (seed vulnerabilities and try out): not started. Added
   2026-11-18 so that bugs are planted in the code, secrets, dependencies,
   Docker image, and pipeline, and the basic pipeline is tried against them,

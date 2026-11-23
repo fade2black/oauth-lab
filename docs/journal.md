@@ -735,3 +735,28 @@ of guessing it. A rule that silences one writer (`ignore_changes`) hides the
 conflict instead of solving it, and it failed silently until a change
 mattered. This belongs in the Deployment and Hardening Report as a
 consistent-deployment finding.
+
+## Entry #17 - 23 Nov, 2026 - Import from a URL replaces the featured image
+
+**Decision.** Posts get no featured-image URL. Instead, the new-post form
+gets an optional "import from URL" field: the server fetches a text or
+Markdown file once and stores its text as the body of a new draft. Plan step
+10 changed accordingly. Images meant download, storage, and layout work
+that adds nothing to the security program.
+
+**Why keep a URL fetch at all.** Without a feature that fetches a URL a user
+supplies, server-side request forgery (SSRF) has no entry point, and the
+OWASP Top 10 category A10:2021 would be "not applicable" instead of tested.
+The importer keeps that surface with far less work, and it is a better
+demonstration than images: the fetched response lands in the attacker's own
+draft, so a seeded SSRF bug visibly leaks internal data (for example the
+ECS task metadata at `169.254.170.2`), which makes the Stage C `ATTACK.md`
+concrete.
+
+**Effect on the documents.** Threat A3 is now "SSRF via import-from-URL"
+with the same guard (HTTPS only, resolved address checked, no DNS rebinding,
+no internal redirects, content-type, size, and time limits). The ECS task
+still has no task role (Entry #14), so even an unguarded fetch cannot steal
+AWS credentials. Cross-site scripting through imported Markdown is not a new
+risk: imported text goes into the same body column as typed text and is
+covered by the Markdown sanitizer of step 11 (threat A7).

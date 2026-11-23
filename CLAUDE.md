@@ -66,11 +66,12 @@ a collection of screenshots.
 ## 4. Current status and immediate plan
 
 Phases I and II (all documentation) are finished. The application has the
-secure OpenID Connect login (still on Entra ID in the code until plan step 8
-switches it to Cognito), posts and drafts, comments, the default-deny
-authorization layer, the client-credentials API, and the admin pages. Search,
-featured-image fetching, and Markdown rendering are still to be built before
-the baseline is tagged; `docs/plan.md` has the current step.
+secure OpenID Connect login through Amazon Cognito, posts and drafts,
+comments, the default-deny authorization layer, the client-credentials API,
+and the admin pages, and most of the AWS deployment is built as OpenTofu code.
+Search, importing a post from a URL (which replaced the featured image on
+2026-11-23), and Markdown rendering are still to be built before the baseline
+is tagged; `docs/plan.md` has the current step.
 
 **Decision (confirmed 2026-11-17):** build the full baseline feature set first,
 then deploy a basic end-to-end pipeline on AWS (CodePipeline, CodeBuild,
