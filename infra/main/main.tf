@@ -7,7 +7,7 @@ variable "region" {
 }
 
 locals {
-  state_bucket  = "litepress-tofu-state"
+  state_bucket  = "litepress-tofu-state-59376934"
   state_kms_key = "alias/litepress-tofu-state"
 }
 
