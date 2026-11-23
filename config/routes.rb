@@ -11,6 +11,7 @@ Rails.application.routes.draw do
   get    "auth/callback" => "sessions#callback", as: :auth_callback
   delete "logout"        => "sessions#destroy",  as: :logout
   get    "dashboard"     => "dashboard#show",    as: :dashboard
+  get    "search"        => "search#index",      as: :search
 
   resources :posts do
     member do

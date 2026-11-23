@@ -16,15 +16,13 @@ flowchart TB
   subgraph APP[Trust boundary: application - ECS on Fargate behind a load balancer]
     W[Rails app<br/>web + OIDC + RBAC]
     T[Token + JSON API<br/>RS256 issuer/verifier]
-    I[Image fetcher<br/>SSRF-guarded egress]
+    I[Post importer<br/>SSRF-guarded egress]
   end
 
   subgraph DATA[Trust boundary: data plane]
     DB[(RDS PostgreSQL<br/>private subnets)]
     KV[(Secrets Manager<br/>secrets, signing key)]
   end
-
-  IMGH[External image hosts]
 
   U -- 1 HTTPS requests --> W
   W -- 2 OIDC redirect/code<->token --> E
@@ -34,7 +32,8 @@ flowchart TB
   T -- 6 SQL --> DB
   W -- 7 read secrets/signing key --> KV
   T -- 7 read secrets/signing key --> KV
-  W -- 8 fetch image --> I -- 9 HTTPS --> IMGH
+  SRC[External text hosts]
+  W -- 8 import post from URL --> I -- 9 HTTPS GET --> SRC
   DEV[Developer] -- 10 git push --> GH[GitHub repository]
   GH -- 11 source --> CP[CodePipeline + CodeBuild<br/>test, scan, build]
   CP -- 12 image via ECR, deploy --> W
@@ -81,7 +80,7 @@ Entery points to the application:
 | E2 | `POST /login` → `GET /auth/callback` | anonymous (logging in) | `code`, `state`, IdP response |
 | E3 | `POST /posts/:id/comments`, comment edit/delete | reader | post id, comment body (Markdown) |
 | E4 | `GET /search` | anyone | search query |
-| E5 | post create/edit/publish/delete + **featured image URL** | author (own posts), editor (edit any published post) | post id, title/body, **remote URL (SSRF)** |
+| E5 | post create/edit/publish/delete + **import body from URL** | author (own posts), editor (edit any published post) | post id, title/body, **remote URL (SSRF)** |
 | E6 | `POST /oauth/token` | API client | client_id/secret |
 | E7 | `/api/*` JSON endpoints | API client | **Bearer JWT**, JSON bodies |
 | E8 | admin panel | admin | user/role/client management input |
@@ -147,7 +146,7 @@ STRIDE categories (each the inverse of a security property): **S**poofing
 |---|---|---|---|---|
 | A1 | **Broken access control / IDOR** - a reader or author changes an id in a request to edit or delete another user's post or comment | E, T | E3, E5 | The application denies by default and checks ownership on the server, so a user can edit or delete only their own post or comment (AUTHZ-1, AUTHZ-2). |
 | A2 | **Draft disclosure** - someone reads another user's unpublished draft by iterating ids, attaches a comment to it, or an editor oversteps into drafts | I, T | E3, E5 | The application restricts each draft to its author, so no other user or role can read it or comment on it (AUTHZ-3). |
-| A3 | **SSRF via featured-image URL** - an author/editor submits a URL pointing at an internal address (e.g. the ECS task metadata and credentials endpoint at `169.254.170.2`, or the instance metadata service at `169.254.169.254`) to steal the task's AWS credentials | I, E | E5 | The image fetcher accepts only HTTPS URLs, blocks private and link-local addresses, follows no internal redirects, and enforces content-type and size limits. As a second, independent layer, the ECS task has no task role, so the metadata endpoint holds no AWS credentials to steal even if those checks fail. |
+| A3 | **SSRF via import-from-URL** - an author submits an import URL pointing at an internal address (e.g. the ECS task metadata endpoint at `169.254.170.2`, or `localhost`) so that the server fetches internal data and stores it in the attacker's own draft, where the attacker reads it | I, E | E5 | The importer accepts only HTTPS URLs, resolves the hostname and blocks private, loopback, and link-local addresses, connects to the address it checked (no DNS rebinding), follows no redirects to internal hosts, and enforces content-type, size, and time limits. As a second, independent layer, the ECS task has no task role (journal Entry #14), so the metadata endpoint holds no AWS credentials to steal even if those checks fail. |
 | A4 | **API token forgery / broken JWT verification** - attacker forges or tampers a token (`alg:none`, RS256→HS256 confusion, missing `aud`/`exp`) to call the API as a privileged client | S, E | E7 | The API verifies each token with a fixed algorithm, checks the signature, `exp`, `iss`, and `aud`, and reads the client role from the database rather than from the token. |
 | A5 | **Secret exposure** - the Cognito app client secret, the JWT signing key, or a client secret leaks via a secret committed to the repo or stored in plaintext | I | repo, E6 | Secrets are held in AWS Secrets Manager, client secrets are stored as hashes, and gitleaks scans for committed secrets in both the pre-commit hook and the continuous-integration (CI) pipeline |
 | A6 | **SQL injection via search** - a crafted search query is concatenated into SQL to read or alter data | T, I | E4 | The application builds every query with bound parameters through Active Record and never concatenates input into SQL. |

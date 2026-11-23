@@ -87,8 +87,8 @@ machine identity (API tokens).
   authorize, token, JWKS, logout endpoints).
 - **RubyGems packages** - application and tooling dependencies (tracked in
   `Gemfile.lock`, scanned for known vulnerabilities).
-- **External image hosts** - arbitrary HTTPS URLs supplied by authors and editors for post
-  featured images (controlled, SSRF-guarded egress).
+- **External text hosts** - arbitrary HTTPS URLs supplied by authors to import a
+  post body from a text or Markdown file (controlled, SSRF-guarded egress).
 - **Base Docker image** - upstream Ruby image (patched/scanned).
 - **GitHub** - source repository and Dependabot.
 - **AWS platform services** - CodePipeline, CodeBuild, ECR, ECS on Fargate,
