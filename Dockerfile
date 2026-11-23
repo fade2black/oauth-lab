@@ -6,7 +6,7 @@
 
 # Must match .ruby-version. The image is the official Docker Hub Ruby image,
 # pulled from Amazon's mirror, which has no rate limit for CodeBuild.
-ARG RUBY_VERSION=3.4.10
+ARG RUBY_VERSION=3.4.13
 FROM public.ecr.aws/docker/library/ruby:$RUBY_VERSION-slim AS base
 
 WORKDIR /rails

@@ -850,3 +850,31 @@ Report.
 **Tooling note.** Semgrep is built with Python and OCaml. The project's
 language rule covers the code we write; Semgrep is a tool we run, with
 rules written in YAML, in the same way Brakeman is a tool we run.
+
+## Entry #21 - 23 Nov, 2026 - The baseline gate found a vulnerable Ruby
+
+**What happened.** The baseline gate (`bin/ci`) failed at Brakeman. Rails'
+generated `bin/brakeman` runs with `--ensure-latest`, so it refused to run
+because Brakeman 8.1.1 had been released. After updating only that gem
+(`bundle update brakeman --conservative`), the new Brakeman reported a
+high-confidence warning: Ruby 3.4.10, the version the app runs, has a
+critical remote-code-execution vulnerability (CVE-2026-132825), fixed in
+3.4.13. The application code itself had no warnings.
+
+**Fix.** Ruby was upgraded to 3.4.13 in all three places that pin it:
+`.ruby-version` (local development), the `Dockerfile` (the production
+image), and `buildspec.yml` (the image CodeBuild runs the checks in). They
+must move together, or the checks would test a different Ruby than the one
+in production. The full gate then passed, and the production image was
+built and checked locally.
+
+**Lessons.** First, `--ensure-latest` is unusual but useful: it fails the
+build until the scanner is updated, so new checks, here a runtime
+vulnerability, reach the project without anyone remembering to update
+them. The cost is that an unrelated tool release can break the build;
+that trade-off belongs in the Security Gate Policy. Second, `bundler-audit`
+did not catch this, because it checks gems, not the Ruby interpreter;
+vulnerability coverage of the runtime and the base image is a gap to
+cover in Stage D (for example, ECR image scanning). Third, the Ruby version
+is pinned in three files with nothing checking that they agree; a small
+check for that is a candidate for the pipeline.
