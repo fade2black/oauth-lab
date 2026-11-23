@@ -36,15 +36,28 @@ class CommentsTest < ActionDispatch::IntegrationTest
     assert_not Comment.exists?(body: "found it")
   end
 
-  test "an author can comment on their own draft" do
+  test "an author cannot comment on their own draft (AUTHZ-3)" do
     log_in_as("alice")
     alice = User.find_by!(sub: "alice", iss: issuer)
     draft = Post.create!(title: "My draft", body: "body", author: alice, status: "draft")
 
     post post_comments_path(draft), params: { comment: { body: "note to self" } }
 
-    assert_redirected_to draft
-    assert Comment.exists?(body: "note to self")
+    assert_response :unprocessable_content
+    assert_not Comment.exists?(body: "note to self")
+  end
+
+  test "a draft page shows no comment form, a published page does" do
+    log_in_as("alice")
+    alice = User.find_by!(sub: "alice", iss: issuer)
+    draft = Post.create!(title: "My draft", body: "body", author: alice, status: "draft")
+
+    get post_path(draft)
+    assert_select "form[action='#{post_comments_path(draft)}']", count: 0
+
+    post_record = published_post
+    get post_path(post_record)
+    assert_select "form[action='#{post_comments_path(post_record)}']", count: 1
   end
 
   test "a non-reader role cannot comment" do

@@ -12,6 +12,9 @@ class CommentsController < ApplicationController
     authorize! :create, :comment
     return if performed?
 
+    # Drafts never take comments, not even from their author (AUTHZ-3).
+    return head :unprocessable_content unless @post.status == "published"
+
     @comment = @post.comments.new(comment_params)
     @comment.user = current_user
     if @comment.save

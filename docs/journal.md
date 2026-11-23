@@ -878,3 +878,25 @@ vulnerability coverage of the runtime and the base image is a gap to
 cover in Stage D (for example, ECR image scanning). Third, the Ruby version
 is pinned in three files with nothing checking that they agree; a small
 check for that is a candidate for the pipeline.
+
+## Entry #22 - 23 Nov, 2026 - Manual testing found comments on drafts
+
+**What happened.** While trying the redeployed app, the user found that the
+author of a draft could comment on it. The authorization checks worked as
+designed: other users could not comment on someone else's draft, because
+they cannot read it (AUTHZ-3). But the requirements never said that
+comments are only for published posts, and a test even asserted the
+opposite ("an author can comment on their own draft").
+
+**Fix.** AUTHZ-3 now says that comments can be created only on published
+posts. `CommentsController#create` returns 422 for a draft, the post page
+shows the comment form only on published posts, and the old test was
+replaced by two tests: one for the refused comment, one for the hidden
+form. A post cannot return to draft, so no draft can already have comments.
+
+**Lessons.** This was a missing business rule, not a broken check, and no
+scanner can find it: the code did exactly what the requirements and tests
+said. Only a person using the app noticed. The test suite encoded the
+mistake, which shows that tests prove the code matches the intent, not
+that the intent is right. Rules like this belong in the requirements
+first, and manual testing of the deployed app is part of the process.

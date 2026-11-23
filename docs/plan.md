@@ -311,7 +311,7 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
   then passed every step (setup, RuboCop, `bundler-audit`, Brakeman with 0
   warnings, 150 tests, seeds), and the production image was built and
   checked locally (Ruby 3.4.13, gems load, non-root user `rails`). **Next:
-  the user commits the Markdown styling and tags `baseline-clean`
+  the user commits the draft-comment fix and tags `baseline-clean`
   (the from-scratch redeploy worked on 2026-11-23); then step 17's open items and Stage C.** On 2026-11-23 step 10 changed
   from a featured-image URL to importing a post body from a URL, which keeps
   the SSRF surface without image handling (journal Entry #17). (Status re-checked against the
@@ -353,7 +353,9 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
     (a single newline joins lines; a blank line starts a paragraph), because
     `hard_wrap` was removed, and `content.css` adds spacing back for
     paragraphs, headings, lists, code blocks, and quotes in post and comment
-    bodies, which the CSS reset had removed.
+    bodies, which the CSS reset had removed. Testing also found that an
+    author could comment on their own draft; comments are now allowed only
+    on published posts (AUTHZ-3, journal Entry #22).
   - On 2026-11-23 the user decided against deploying into the course
     provider's AWS account, because the domain's Route 53 zone lives in the
     user's own account.
