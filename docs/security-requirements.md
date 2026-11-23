@@ -68,7 +68,8 @@ Scope column: `own` = only when the principal is the owner/author of the item;
   denied.
 - **AUTHZ-3 (draft privacy).** A draft is readable and editable only by its
   author; no other role, editor included, can read or modify another user's
-  draft. Verified by test.
+  draft. Comments can be created only on published posts, so a draft never
+  has comments, not even from its author. Verified by test.
 - **AUTHZ-4 (publish ownership).** Only the owning author may publish their post;
   editor may edit but may not publish or delete. Verified by test.
 - **AUTHZ-5 (admin scope).** The admin role by itself grants only user and
