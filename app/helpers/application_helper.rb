@@ -11,7 +11,7 @@ module ApplicationHelper
   # typed into the text, and Sanitize then removes everything outside the
   # allowlist, so a mistake in one layer is caught by the other.
   def markdown(text)
-    renderer = Redcarpet::Render::HTML.new(escape_html: true, safe_links_only: true, hard_wrap: true)
+    renderer = Redcarpet::Render::HTML.new(escape_html: true, safe_links_only: true)
     html = Redcarpet::Markdown.new(renderer, autolink: true, fenced_code_blocks: true, strikethrough: true)
                               .render(text.to_s)
     Sanitize.fragment(html, MARKDOWN_ALLOWLIST).html_safe # safe: only allowlisted HTML is left
