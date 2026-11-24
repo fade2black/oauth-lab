@@ -192,7 +192,7 @@ never checked.
 |---|---|---|---|---|---|
 | 1 | `vuln/sqli-search` | SQL injection in search | Brakeman | done (2026-11-24) | caught: Brakeman "Possible SQL injection" (Weak confidence; the gate fails because of `--exit-on-warn`), and the search tests |
 | 2 | `vuln/ssrf-import` | SSRF in post import (reads the ECS task metadata endpoint into a draft) | the importer tests | done (2026-11-24) | caught by the importer tests (4 of 18 fail); missed by Brakeman, which has no SSRF check for this |
-| 3 | `vuln/stored-xss-markdown` | Stored XSS through Markdown | the Markdown tests | not started | - |
+| 3 | `vuln/stored-xss-markdown` | Stored XSS through Markdown | the Markdown tests | done (2026-11-24) | caught by the Markdown tests (6 of 7 fail); missed by Brakeman |
 | 4 | `vuln/jwt-alg-none` | A JWT check that accepts `alg:none` | the JWT tests | not started | - |
 | 5 | `vuln/secret-equals-compare` | A plain `==` instead of a constant-time comparison of a secret | nothing in the basic gate (a Semgrep rule later) | not started | - |
 | 6 | `vuln/missing-authorize` | A controller action without `authorize!` | the authorization tests | not started | - |
