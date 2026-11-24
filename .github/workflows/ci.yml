@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    paths-ignore: ["docs/**", "**/*.md"]
+  pull_request:
+    paths-ignore: ["docs/**", "**/*.md"]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    container: ruby:3.4.13-slim
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: oauth_lab
+          POSTGRES_PASSWORD: oauth_lab_dev_password
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    
+    env:
+      DATABASE_HOST: postgres
+
+    
+    steps:
+      - name: Install system packages
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends build-essential git libpq-dev libyaml-dev pkg-config
+
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Install gems
+        run: bundle install
+
+      - name: Run all checks
+        run: bin/ci
