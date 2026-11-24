@@ -25,7 +25,7 @@ class PostImporter
     # The whole fetch, redirects included, gets TIME_LIMIT seconds.
     body = +""
     response = Timeout.timeout(TIME_LIMIT) do
-      SsrfFilter.get(url, scheme_whitelist: %w[https], max_redirects: 3) do |res|
+      Net::HTTP.get_response(URI(url)) do |res|
         body = +"" # each redirect hop starts empty
         # The body arrives piece by piece; stop as soon as it passes the limit,
         # so a huge file is never held in memory.
