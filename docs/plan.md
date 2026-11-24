@@ -142,7 +142,9 @@ what the gates must block).
        `bin/ci` in the `ruby:3.4.13-slim` image, with a PostgreSQL service
        for the tests, on every push to any branch and on every pull
        request. It only checks and never deploys, so a missed bug never
-       goes live, and it works while AWS is torn down.
+       goes live, and it works while AWS is torn down. ✅ (2026-11-24: the
+       first run was green; `actions/checkout@v5`, because v4 targets the
+       retired Node.js 20 runtime)
     b. Protect `baseline` on GitHub: changes arrive only through a pull
        request, the workflow must be green before the merge, and direct
        pushes are blocked. Merging is then the gate to deployment. (On a
@@ -409,7 +411,12 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
   - On 2026-11-23 the user decided against deploying into the course
     provider's AWS account, because the domain's Route 53 zone lives in the
     user's own account.
-- Stage C (seed vulnerabilities and try out): not started. Added
+- Stage C (seed vulnerabilities and try out): started 2026-11-24. Step 18a
+  is done: `.github/workflows/ci.yml` runs `bin/ci` on every push and pull
+  request (docs-only and Markdown-only changes are skipped) and its first
+  run was green. Step 18b (branch protection) is open: the repository is
+  private, and a free GitHub account protects branches only in public
+  repositories. Added
   2026-11-18 so that bugs are planted in the code, secrets, dependencies,
   Docker image, and pipeline, and the basic pipeline is tried against them,
   before the course phases build the full program.
