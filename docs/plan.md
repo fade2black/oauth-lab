@@ -155,8 +155,8 @@ what the gates must block).
        scan), and then deploys.
     d. Test the gate with a harmless branch: the run goes green, and a pull
        request cannot be merged until it does.
-19. Seed the bugs, one `vuln/<name>` branch each, starting from
-    `baseline-clean`, and push each one through the gate:
+19. Seed the bugs, one `vuln/<name>` branch each, starting from the
+    latest `baseline` (it has the workflow), and push each one through the gate:
     a. Application-code bugs: SQL injection in search, SSRF in post import
        (reading the ECS task metadata endpoint into a draft), stored XSS
        through Markdown, a JWT check that accepts `alg:none`, a plain `==`
@@ -172,11 +172,42 @@ what the gates must block).
        CloudTrail turned off, and an OpenTofu state bucket left unencrypted
        or public. The infrastructure bugs are planted in the OpenTofu code,
        where the infrastructure-as-code scanner should catch them.
-20. Record the result: for each bug branch, open a pull request into
-    `baseline` and record whether the gate caught the bug and by which
-    check, with a screenshot of the failed run and of the finding in its
-    log (or of the green run for a miss). Never merge a bug branch. This
+20. Record the result: push each bug branch (the push run is the
+    evidence; a pull request is optional and is opened once, for one
+    screenshot of the merge flow) and record whether the gate caught the
+    bug and by which check, with a screenshot of the failed run and of the
+    finding in its log (or of the green run for a miss). Never merge a bug
+    branch. This
     record is the "before" result that Stages D and E improve on.
+
+### Bug tracker
+
+One row per seeded bug. "Expected catcher" is our guess before the run;
+"Result" records what really happened in step 20 (caught by which check, or
+missed). Each branch starts from the latest `baseline`, because
+`baseline-clean` does not contain the workflow, and a branch without it is
+never checked.
+
+| # | Branch | Bug | Expected catcher | Status | Result |
+|---|---|---|---|---|---|
+| 1 | `vuln/sqli-search` | SQL injection in search | Brakeman | done (2026-11-24) | caught: Brakeman "Possible SQL injection" (Weak confidence; the gate fails because of `--exit-on-warn`), and the search tests |
+| 2 | `vuln/ssrf-import` | SSRF in post import (reads the ECS task metadata endpoint into a draft) | the importer tests | not started | - |
+| 3 | `vuln/stored-xss-markdown` | Stored XSS through Markdown | the Markdown tests | not started | - |
+| 4 | `vuln/jwt-alg-none` | A JWT check that accepts `alg:none` | the JWT tests | not started | - |
+| 5 | `vuln/secret-equals-compare` | A plain `==` instead of a constant-time comparison of a secret | nothing in the basic gate (a Semgrep rule later) | not started | - |
+| 6 | `vuln/missing-authorize` | A controller action without `authorize!` | the authorization tests | not started | - |
+| 7 | `vuln/draft-readable` | A draft readable by other users (checked as a published post) | the AUTHZ-3 tests | not started | - |
+| 8 | `vuln/login-csrf-unbound-state` | Login CSRF through an unbound `state` (redone on Cognito) | the login tests | not started | - |
+| 9 | `vuln/committed-secret` | A committed key or `.env` file | gitleaks (step 21) | not started | - |
+| 10 | `vuln/plaintext-secret-buildspec` | A secret in plain text in `buildspec.yml` or the ECS task definition | gitleaks or the IaC scanner (Stage D) | not started | - |
+| 11 | `vuln/vulnerable-gem` | An old vulnerable gem in `Gemfile.lock` | `bundler-audit` | not started | - |
+| 12 | `vuln/container-root` | The container runs as root | the IaC scanner (Stage D) | not started | - |
+| 13 | `vuln/unpinned-base-image` | An unpinned or outdated base image | the IaC scanner, or the ECR image scan (AWS layer) | not started | - |
+| 14 | `vuln/secret-in-image` | A secret baked into the image | gitleaks (Stage D) | not started | - |
+| 15 | `vuln/iam-wildcard` | An IAM role with `"Action": "*"` | the IaC scanner (Stage D) | not started | - |
+| 16 | `vuln/db-open-sg` | A database security group open to the internet | the IaC scanner (Stage D) | not started | - |
+| 17 | `vuln/cloudtrail-off` | CloudTrail turned off | the IaC scanner (Stage D) | not started | - |
+| 18 | `vuln/state-bucket-public` | The OpenTofu state bucket unencrypted or public | the IaC scanner (Stage D) | not started | - |
 
 ## Stage D - harden the CI/CD pipeline and the deployment
 
@@ -357,7 +388,7 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
   warnings, 150 tests, seeds), and the production image was built and
   checked locally (Ruby 3.4.13, gems load, non-root user `rails`). **Next:
   Stage C, step 18: build the check gate (GitHub Actions and branch
-  protection), then seed the bug branches from `baseline-clean` (step 19).
+  protection), then seed the bug branches from the latest `baseline` (step 19).
   The Stage C bugs do not depend on Stage D (gitleaks, the
   infrastructure checks, `config.hosts`, and the cache store); any bug
   Stage D would have caught is recorded as a miss in the "before" result.** On 2026-11-23 step 10 changed
@@ -412,11 +443,12 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
     provider's AWS account, because the domain's Route 53 zone lives in the
     user's own account.
 - Stage C (seed vulnerabilities and try out): started 2026-11-24. Step 18a
-  is done: `.github/workflows/ci.yml` runs `bin/ci` on every push and pull
+  is done (bug 1 is done too; see the bug tracker): `.github/workflows/ci.yml` runs `bin/ci` on every push and pull
   request (docs-only and Markdown-only changes are skipped) and its first
-  run was green. Step 18b (branch protection) is open: the repository is
-  private, and a free GitHub account protects branches only in public
-  repositories. Added
+  run was green. Step 18b (branch protection) is skipped for now (user
+  decision, 2026-11-24): the repository is private, and a free GitHub
+  account protects branches only in public repositories. Until then, the
+  merge gate is a rule (never merge a red pull request), not enforced. Added
   2026-11-18 so that bugs are planted in the code, secrets, dependencies,
   Docker image, and pipeline, and the basic pipeline is tried against them,
   before the course phases build the full program.
