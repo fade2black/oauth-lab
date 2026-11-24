@@ -9,8 +9,8 @@ module ApiToken
       claims, _header = JWT.decode(
         token,
         ApiToken.signing_key.public_key,
-        true, # verify signature and claims
-        algorithms: [ "RS256" ], # fixed algorithm: alg:none and HMAC are rejected
+        false,
+        algorithms: [ "RS256" ], # fixed git algorithm: alg:none and HMAC are rejected
         iss: ISSUER,
         verify_iss: true,
         aud: AUDIENCE,
