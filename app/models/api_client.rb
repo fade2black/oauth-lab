@@ -26,7 +26,7 @@ class ApiClient < ApplicationRecord
       client = active.find_by(client_id: client_id)
       return nil unless client
       return nil if client.secret_expires_at.past?
-      return nil unless ActiveSupport::SecurityUtils.secure_compare(digest(client_secret), client.secret_digest)
+      return nil unless digest(client_secret) == client.secret_digest
 
       client
     end
