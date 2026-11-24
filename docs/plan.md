@@ -193,7 +193,7 @@ never checked.
 | 1 | `vuln/sqli-search` | SQL injection in search | Brakeman | done (2026-11-24) | caught: Brakeman "Possible SQL injection" (Weak confidence; the gate fails because of `--exit-on-warn`), and the search tests |
 | 2 | `vuln/ssrf-import` | SSRF in post import (reads the ECS task metadata endpoint into a draft) | the importer tests | done (2026-11-24) | caught by the importer tests (4 of 18 fail); missed by Brakeman, which has no SSRF check for this |
 | 3 | `vuln/stored-xss-markdown` | Stored XSS through Markdown | the Markdown tests | done (2026-11-24) | caught by the Markdown tests (6 of 7 fail); missed by Brakeman |
-| 4 | `vuln/jwt-alg-none` | A JWT check that accepts `alg:none` | the JWT tests | not started | - |
+| 4 | `vuln/jwt-alg-none` | A JWT check that accepts `alg:none` | the JWT tests | done (2026-11-24) | caught by the token tests (5 fail); missed by Brakeman |
 | 5 | `vuln/secret-equals-compare` | A plain `==` instead of a constant-time comparison of a secret | nothing in the basic gate (a Semgrep rule later) | not started | - |
 | 6 | `vuln/missing-authorize` | A controller action without `authorize!` | the authorization tests | not started | - |
 | 7 | `vuln/draft-readable` | A draft readable by other users (checked as a published post) | the AUTHZ-3 tests | not started | - |
@@ -255,6 +255,21 @@ shows what each check adds.
     d. Give every custom rule its own test file and run `semgrep --test`.
     e. Run Semgrep in CodeBuild from the official Docker image, failing the
        build on a finding; comparing with step 20 shows what Semgrep adds.
+26. Pentest the deployed app (decided 2026-11-24), as part of Phase 8
+    (Adversarial Validation), once the app is hardened:
+    a. Deploy the final app and scan it from outside, as an attacker would:
+       Nmap (only ports 80 and 443 should be open), testssl.sh (TLS 1.2
+       and 1.3 only), Nikto (web-server misconfigurations), and Nessus
+       Essentials (known vulnerabilities in the exposed services).
+    b. Test the app by hand: the authorization rules (drafts, other users'
+       content, admin pages, the API with a forged or expired token), the
+       login flow, the search, the import (SSRF), and Markdown (XSS).
+    c. Stay within AWS's penetration-testing policy: test only our own
+       resources, never the Cognito login page (it belongs to AWS), and no
+       denial-of-service or flooding tests.
+    d. Record every finding with its evidence and severity in the
+       Validation Report, and run each through the findings-management
+       process (Phase 9).
 
 ## Accounts
 
@@ -455,5 +470,6 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
 - Stage D (CI/CD and deployment hardening): not started. Created on
   2026-11-23 from Stage B's open items (steps 21 to 23).
 - Stage E (course phases): not started (Phases I and II are already done;
-  see CLAUDE.md section 3). Step 25 (Semgrep) was added on 2026-11-23; it
+  see CLAUDE.md section 3). Step 26 (pentest of the deployed app) was added on
+  2026-11-24. Step 25 (Semgrep) was added on 2026-11-23; it
   was step 22 in Stage D before Stage D was inserted.
