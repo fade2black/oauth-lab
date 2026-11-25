@@ -45,7 +45,7 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Scan for secrets
-        run: betterleaks git . --redact --log-opts=HEAD
+        run: betterleaks git . --redact -v --log-opts=HEAD
 
       - name: Install gems
         run: bundle install
