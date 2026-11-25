@@ -44,6 +44,7 @@ class LoginTest < ActionDispatch::IntegrationTest
     get root_path
     assert_no_match "Logged in as", response.body # the Victim is not logged in
   end
+  
   test "a login older than 10 minutes is rejected (AUTHN-2)" do
     params = start_login
     stub_cognito_token(id_token: id_token(nonce: params["nonce"]))

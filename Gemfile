@@ -45,5 +45,5 @@ gem "webmock", "~> 3.34", group: :test
 gem "ssrf_filter", "~> 1.6"
 
 # Markdown for post and comment bodies, rendered through an allowlist (INPUT-6).
-gem "redcarpet", "~> 3.6"
+gem "redcarpet", "3.5.0"
 gem "sanitize", "~> 7.0"
