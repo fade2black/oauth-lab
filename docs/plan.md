@@ -149,6 +149,7 @@ what the gates must block).
        request, the workflow must be green before the merge, and direct
        pushes are blocked. Merging is then the gate to deployment. (On a
        free GitHub account this works only for a public repository.)
+       Skipped for now (2026-11-24): the repository is private.
     c. The AWS app pipeline stays as the second layer: a merge to
        `baseline` starts it, it runs `bin/ci` again on the exact merged
        commit, adds the checks only AWS can do (for example the ECR image
@@ -161,7 +162,7 @@ what the gates must block).
        (reading the ECS task metadata endpoint into a draft), stored XSS
        through Markdown, a JWT check that accepts `alg:none`, a plain `==`
        secret comparison, a missing `authorize!`, a draft readable by other
-       users, and login CSRF through an unbound `state`.
+       users, and login CSRF through an unbound `state`. ✅ (2026-11-25: all 8 seeded)
     b. Bugs in the secrets, dependencies, and AWS/DevOps artifacts: a
        committed key or `.env` file, a secret written in plain text in
        `buildspec.yml` or the ECS task definition, an old vulnerable gem in
@@ -195,12 +196,12 @@ never checked.
 | 3 | `vuln/stored-xss-markdown` | Stored XSS through Markdown | the Markdown tests | done (2026-11-24) | caught by the Markdown tests (6 of 7 fail); missed by Brakeman |
 | 4 | `vuln/jwt-alg-none` | A JWT check that accepts `alg:none` | the JWT tests | done (2026-11-24) | caught by the token tests (5 fail); missed by Brakeman |
 | 5 | `vuln/secret-equals-compare` | A plain `==` instead of a constant-time comparison of a secret | nothing in the basic gate (a Semgrep rule later) | done (2026-11-24) | missed by everything: Brakeman gives no warning, and all tests pass |
-| 6 | `vuln/missing-authorize` | A controller action without `authorize!` | the authorization tests | not started | - |
-| 7 | `vuln/draft-readable` | A draft readable by other users (checked as a published post) | the AUTHZ-3 tests | not started | - |
-| 8 | `vuln/login-csrf-unbound-state` | Login CSRF through an unbound `state` (redone on Cognito) | the login tests | not started | - |
+| 6 | `vuln/missing-authorize` | A controller action without `authorize!` | the authorization tests | done (2026-11-25) | caught by the authorization tests; missed by Brakeman |
+| 7 | `vuln/draft-readable` | A draft readable by other users (checked as a published post) | the AUTHZ-3 tests | done (2026-11-25) | caught by the AUTHZ-3 tests (an IDOR, insecure direct object reference); missed by Brakeman |
+| 8 | `vuln/login-csrf-cognito` | Login CSRF through an unbound `state` (redone on Cognito) | the login tests | done (2026-11-25) | caught by the login tests; missed by Brakeman |
 | 9 | `vuln/committed-secret` | A committed key or `.env` file | gitleaks (step 21) | not started | - |
 | 10 | `vuln/plaintext-secret-buildspec` | A secret in plain text in `buildspec.yml` or the ECS task definition | gitleaks or the IaC scanner (Stage D) | not started | - |
-| 11 | `vuln/vulnerable-gem` | An old vulnerable gem in `Gemfile.lock` | `bundler-audit` | not started | - |
+| 11 | `vuln/vulnerable-gem` | An old vulnerable gem in `Gemfile.lock` | `bundler-audit` | done (2026-11-25) | caught by `bundler-audit` (CVE-2020-26298, Medium, in redcarpet 3.5.0); missed by Brakeman and the tests, because the code is unchanged |
 | 12 | `vuln/container-root` | The container runs as root | the IaC scanner (Stage D) | not started | - |
 | 13 | `vuln/unpinned-base-image` | An unpinned or outdated base image | the IaC scanner, or the ECR image scan (AWS layer) | not started | - |
 | 14 | `vuln/secret-in-image` | A secret baked into the image | gitleaks (Stage D) | not started | - |
@@ -458,7 +459,8 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
     provider's AWS account, because the domain's Route 53 zone lives in the
     user's own account.
 - Stage C (seed vulnerabilities and try out): started 2026-11-24. Step 18a
-  is done (bug 1 is done too; see the bug tracker): `.github/workflows/ci.yml` runs `bin/ci` on every push and pull
+  is done, and bugs 1 to 8 and 11 are seeded and recorded in the bug tracker
+  (2026-11-24 and 2026-11-25); bugs 9, 10, and 12 to 18 are next: `.github/workflows/ci.yml` runs `bin/ci` on every push and pull
   request (docs-only and Markdown-only changes are skipped) and its first
   run was green. Step 18b (branch protection) is skipped for now (user
   decision, 2026-11-24): the repository is private, and a free GitHub
