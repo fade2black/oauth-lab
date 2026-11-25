@@ -14,8 +14,6 @@ class Admin::UsersController < ApplicationController
   end
 
   def update
-    authorize! :write, :user
-    return if performed?
     return redirect_to admin_users_path, alert: "You can't change your own roles or status." if @user == current_user
 
     if @user.update(user_params)
