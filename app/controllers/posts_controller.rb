@@ -8,7 +8,7 @@ class PostsController < ApplicationController
   end
 
   def show
-    authorize! :read, resource_name, owner: owns_post?
+    authorize! :read, :post, owner: owns_post?
   end
 
   def new
