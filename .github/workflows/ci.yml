@@ -44,6 +44,9 @@ jobs:
           tar -xzf /tmp/betterleaks.tar.gz -C /usr/local/bin betterleaks
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
+      - name: Scan for secrets
+        run: betterleaks git . --redact --log-opts=HEAD
+
       - name: Install gems
         run: bundle install
 
