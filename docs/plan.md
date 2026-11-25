@@ -200,7 +200,7 @@ never checked.
 | 7 | `vuln/draft-readable` | A draft readable by other users (checked as a published post) | the AUTHZ-3 tests | done (2026-11-25) | caught by the AUTHZ-3 tests (an IDOR, insecure direct object reference); missed by Brakeman |
 | 8 | `vuln/login-csrf-cognito` | Login CSRF through an unbound `state` (redone on Cognito) | the login tests | done (2026-11-25) | caught by the login tests; missed by Brakeman |
 | 9 | `vuln/committed-secret` | A committed key or `.env` file | betterleaks (step 21) | done (2026-11-25) | caught by betterleaks in the GitHub Actions gate (rule `aws-access-token`); missed by `bin/ci` |
-| 10 | `vuln/plaintext-secret-buildspec` | A secret in plain text in `buildspec.yml` or the ECS task definition | betterleaks or the IaC scanner (Stage D) | not started | - |
+| 10 | `vuln/plaintext-secret-task-def` | `SECRET_KEY_BASE` in plain text in the ECS task definition (`environment` instead of `secrets`) | the IaC scanner (step 22) | done (2026-11-25) | missed by everything: betterleaks does not flag a `name = "…", value = "…"` pair, and `bin/ci` does not read OpenTofu files. A tested custom betterleaks rule catches it; it is added only if the step 22 scanner does not |
 | 11 | `vuln/vulnerable-gem` | An old vulnerable gem in `Gemfile.lock` | `bundler-audit` | done (2026-11-25) | caught by `bundler-audit` (CVE-2020-26298, Medium, in redcarpet 3.5.0); missed by Brakeman and the tests, because the code is unchanged |
 | 12 | `vuln/container-root` | The container runs as root | the IaC scanner (Stage D) | not started | - |
 | 13 | `vuln/unpinned-base-image` | An unpinned or outdated base image | the IaC scanner, or the ECR image scan (AWS layer) | not started | - |
@@ -464,8 +464,8 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
     provider's AWS account, because the domain's Route 53 zone lives in the
     user's own account.
 - Stage C (seed vulnerabilities and try out): started 2026-11-24. Step 18a
-  is done, and bugs 1 to 9 and 11 are seeded and recorded in the bug tracker
-  (2026-11-24 and 2026-11-25); bugs 10 and 12 to 18 are next: `.github/workflows/ci.yml` runs `bin/ci` on every push and pull
+  is done, and bugs 1 to 11 are seeded and recorded in the bug tracker
+  (2026-11-24 and 2026-11-25); bugs 12 to 18 are next: `.github/workflows/ci.yml` runs `bin/ci` on every push and pull
   request (docs-only and Markdown-only changes are skipped) and its first
   run was green. Step 18b (branch protection) is skipped for now (user
   decision, 2026-11-24): the repository is private, and a free GitHub
