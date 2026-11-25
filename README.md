@@ -55,6 +55,11 @@ Docker container on Amazon ECS on Fargate, with Amazon RDS for PostgreSQL.
 - `bin/ci` runs the full gate that the pipeline also runs: setup, RuboCop,
   `bundler-audit` (vulnerable gems), Brakeman (static analysis with no
   warnings allowed), the tests, and the seeds.
+- `betterleaks git . --redact --log-opts=HEAD` scans the current branch's
+  history for secrets (install it with `brew install betterleaks`, version
+  1.10.1). Run it before you push; GitHub Actions runs the same scan on every
+  push. Known false positives (the throwaway test-database password) are
+  listed in `.betterleaksignore`.
 
 ## Deploy
 
