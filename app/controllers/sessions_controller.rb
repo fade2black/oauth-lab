@@ -12,18 +12,16 @@ class SessionsController < ApplicationController
     # code_verifier: stays on our server; only its hash (code_challenge) goes to IdP
     code_verifier = SecureRandom.urlsafe_base64(64) # 86 characters (PKCE allows 43-128)
 
-    # Stored on the server. The browser only holds the session ID cookie.
-    # `allow_other_host: true` is needed because Rails blocks redirects to other domains by default.
-    session[:oauth] = { "state" => state, "nonce" => nonce, "code_verifier" => code_verifier,
-                        "started_at" => Time.now.to_i }
+    Rails.cache.write("oauth:#{state}", 
+          { "state" => state, "nonce" => nonce, "code_verifier" => code_verifier, "started_at" => Time.now.to_i }, expires_in: LOGIN_LIFETIME)
 
     redirect_to authorization_url(state:, nonce:, code_verifier:), allow_other_host: true
   end
 
   # GET /auth/callback: Cognito sends the browser back here
   def callback
-    # Take the values out of THIS browser's session and remove them: one use only.
-    oauth = session.delete(:oauth)
+    oauth = Rails.cache.read("oauth:#{params[:state]}")
+    Rails.cache.delete("oauth:#{params[:state]}")
 
     # Cognito reported an error, e.g. the user clicked Cancel.
     if params[:error].present?
