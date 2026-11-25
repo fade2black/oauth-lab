@@ -199,12 +199,12 @@ never checked.
 | 6 | `vuln/missing-authorize` | A controller action without `authorize!` | the authorization tests | done (2026-11-25) | caught by the authorization tests; missed by Brakeman |
 | 7 | `vuln/draft-readable` | A draft readable by other users (checked as a published post) | the AUTHZ-3 tests | done (2026-11-25) | caught by the AUTHZ-3 tests (an IDOR, insecure direct object reference); missed by Brakeman |
 | 8 | `vuln/login-csrf-cognito` | Login CSRF through an unbound `state` (redone on Cognito) | the login tests | done (2026-11-25) | caught by the login tests; missed by Brakeman |
-| 9 | `vuln/committed-secret` | A committed key or `.env` file | gitleaks (step 21) | not started | - |
-| 10 | `vuln/plaintext-secret-buildspec` | A secret in plain text in `buildspec.yml` or the ECS task definition | gitleaks or the IaC scanner (Stage D) | not started | - |
+| 9 | `vuln/committed-secret` | A committed key or `.env` file | betterleaks (step 21) | done (2026-11-25) | caught by betterleaks in the GitHub Actions gate (rule `aws-access-token`); missed by `bin/ci` |
+| 10 | `vuln/plaintext-secret-buildspec` | A secret in plain text in `buildspec.yml` or the ECS task definition | betterleaks or the IaC scanner (Stage D) | not started | - |
 | 11 | `vuln/vulnerable-gem` | An old vulnerable gem in `Gemfile.lock` | `bundler-audit` | done (2026-11-25) | caught by `bundler-audit` (CVE-2020-26298, Medium, in redcarpet 3.5.0); missed by Brakeman and the tests, because the code is unchanged |
 | 12 | `vuln/container-root` | The container runs as root | the IaC scanner (Stage D) | not started | - |
 | 13 | `vuln/unpinned-base-image` | An unpinned or outdated base image | the IaC scanner, or the ECR image scan (AWS layer) | not started | - |
-| 14 | `vuln/secret-in-image` | A secret baked into the image | gitleaks (Stage D) | not started | - |
+| 14 | `vuln/secret-in-image` | A secret baked into the image | betterleaks (Stage D) | not started | - |
 | 15 | `vuln/iam-wildcard` | An IAM role with `"Action": "*"` | the IaC scanner (Stage D) | not started | - |
 | 16 | `vuln/db-open-sg` | A database security group open to the internet | the IaC scanner (Stage D) | not started | - |
 | 17 | `vuln/cloudtrail-off` | CloudTrail turned off | the IaC scanner (Stage D) | not started | - |
@@ -217,9 +217,14 @@ Stage C bugs do not depend on them; a bug they would have caught counts as a
 miss in the step 20 result, and running the branches again after this stage
 shows what each check adds.
 
-21. Add gitleaks to the GitHub Actions workflow (and to `buildspec.yml`
-    as the second layer) so it scans the repository, including its
-    history, for secrets and fails the check on a finding.
+21. Add a secret scanner to the GitHub Actions workflow so it scans the
+    branch, including its history, for secrets and fails the check on a
+    finding. ✅ (2026-11-25: betterleaks 1.10.1, the maintained successor of
+    gitleaks, runs as its own workflow step, `betterleaks git . --redact -v
+    --log-opts=HEAD`, installed from the pinned release with a SHA-256
+    check. It is not in `bin/ci`, so CodeBuild needs no change; developers
+    run it by hand, as the README says. `.betterleaksignore` lists the
+    throwaway test-database password, a false positive.)
 22. Add `tofu fmt -check`, `tofu validate`, and an infrastructure-as-code
     scanner to the GitHub Actions workflow and to the infrastructure
     pipeline, before `tofu plan`; a finding
@@ -459,8 +464,8 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
     provider's AWS account, because the domain's Route 53 zone lives in the
     user's own account.
 - Stage C (seed vulnerabilities and try out): started 2026-11-24. Step 18a
-  is done, and bugs 1 to 8 and 11 are seeded and recorded in the bug tracker
-  (2026-11-24 and 2026-11-25); bugs 9, 10, and 12 to 18 are next: `.github/workflows/ci.yml` runs `bin/ci` on every push and pull
+  is done, and bugs 1 to 9 and 11 are seeded and recorded in the bug tracker
+  (2026-11-24 and 2026-11-25); bugs 10 and 12 to 18 are next: `.github/workflows/ci.yml` runs `bin/ci` on every push and pull
   request (docs-only and Markdown-only changes are skipped) and its first
   run was green. Step 18b (branch protection) is skipped for now (user
   decision, 2026-11-24): the repository is private, and a free GitHub
@@ -469,8 +474,9 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
   2026-11-18 so that bugs are planted in the code, secrets, dependencies,
   Docker image, and pipeline, and the basic pipeline is tried against them,
   before the course phases build the full program.
-- Stage D (CI/CD and deployment hardening): not started. Created on
-  2026-11-23 from Stage B's open items (steps 21 to 23).
+- Stage D (CI/CD and deployment hardening): started. Created on
+  2026-11-23 from Stage B's open items (steps 21 to 23). Step 21 is done
+  (2026-11-25, betterleaks); steps 22 and 23 are next.
 - Stage E (course phases): not started (Phases I and II are already done;
   see CLAUDE.md section 3). Step 26 (pentest of the deployed app) was added on
   2026-11-24. Step 25 (Semgrep) was added on 2026-11-23; it

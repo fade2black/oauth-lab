@@ -170,8 +170,9 @@ scripting through Markdown).
 These requirements address threat A5 (secret exposure).
 
 - **SEC-1 (no secrets in repo).** No secret is ever committed. Enforced by a
-  gitleaks pre-commit hook and a gitleaks continuous-integration (CI) job that fails the build on any
-  detection.
+  betterleaks step in the GitHub Actions continuous-integration (CI) workflow that
+  scans the branch and its history and fails the build on any detection;
+  developers also run betterleaks by hand before pushing.
 - **SEC-2 (managed secret store).** Production secrets (Cognito app client secret,
   database credentials, JWT signing key) live in AWS Secrets Manager and are
   injected into the ECS task at runtime; never baked into the image or the repository.
