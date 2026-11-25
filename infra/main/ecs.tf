@@ -207,16 +207,13 @@ resource "aws_ecs_task_definition" "app" {
         # Read by config/environments/production.rb; "info" is also its default.
         { name = "RAILS_LOG_LEVEL", value = "info" },
         { name = "DATABASE_HOST", value = aws_db_instance.main.address },
+        { name = "SECRET_KEY_BASE", value = "420ff609e1c5f186f8fdc3564613201f02a12dd3565bce7c9e30d98db8715302cfb61a843d44c79cfb2bd717ceab31b8d5a453c38da841792d9c1ff041b8aad8" },
       ]
 
       # ECS reads these from Secrets Manager when the container starts.
       # The database and Cognito secrets are JSON; ":username::" picks one
       # key from it.
       secrets = [
-        {
-          name      = "SECRET_KEY_BASE"
-          valueFrom = aws_secretsmanager_secret.secret_key_base.arn
-        },
         {
           name      = "JWT_PRIVATE_KEY"
           valueFrom = aws_secretsmanager_secret.jwt_private_key.arn
