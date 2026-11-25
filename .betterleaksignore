@@ -1,0 +1,7 @@
+# oauth_lab_dev_password: throwaway PostgreSQL password for local development and CI test databases
+4d39d7b3ca14b9df5803d0ef72bde12ae76b43ac:buildspec.yml:generic-password:17
+7c3a0937fb63484f3c627ece00dce7baeb87ac16:docker-compose.yml:generic-password:6
+f714b556131c5807a00f2d218503bb2196fc015c:.github/workflows/ci.yml:generic-password:22
+buildspec.yml:generic-password:18
+docker-compose.yml:generic-password:6
+.github/workflows/ci.yml:generic-password:22
