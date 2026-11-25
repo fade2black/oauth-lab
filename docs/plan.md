@@ -118,13 +118,11 @@ the laptop and which the pipeline can never change, and `infra/main/`
     `tofu plan`, stops at a manual approval (notified through SNS), and then
     applies exactly the approved plan to `infra/main/`. From here on, nobody
     applies `infra/main/` from a laptop. ✅ (the pipelines live in
-    `infra/pipeline/`; `tofu fmt -check`, `tofu validate`, and the
-    infrastructure-as-code scanner moved to step 22)
+    `infra/pipeline/`; the infrastructure-as-code scanner moved to step 22)
 17. Send logs to Amazon
     CloudWatch Logs with basic alarms delivered through Amazon SNS (Simple
     Notification Service), deploy, and confirm login works end-to-end at
-    `https://litepress.bayram.link`. ✅ (the `config.hosts` allowlist and
-    the shared cache store moved to step 23)
+    `https://litepress.bayram.link`. ✅ (the `config.hosts` allowlist moved to step 23)
 
 ## Stage C - seed vulnerabilities and try out the pipeline
 
@@ -225,15 +223,13 @@ shows what each check adds.
     check. It is not in `bin/ci`, so CodeBuild needs no change; developers
     run it by hand, as the README says. `.betterleaksignore` lists the
     throwaway test-database password, a false positive.)
-22. Add `tofu fmt -check`, `tofu validate`, and an infrastructure-as-code
-    scanner to the GitHub Actions workflow and to the infrastructure
-    pipeline, before `tofu plan`; a finding
-    stops the pipeline before the manual approval.
-23. Set the remaining production configuration: a `config.hosts` allowlist
-    for `litepress.bayram.link`, and a shared cache store (Solid Cache, which
-    keeps the cache in PostgreSQL) so sessions and rate-limit counters
-    survive across containers; then run more than one container, deploy,
-    and confirm login works end-to-end.
+22. Add an infrastructure-as-code (IaC) scanner (Trivy or KICS, run as a
+    pinned binary) to the GitHub Actions workflow, so a finding in the
+    OpenTofu code fails the check.
+23. Set a `config.hosts` allowlist for `litepress.bayram.link`, so Rails
+    rejects requests with any other `Host` header (DEPLOY-6); deploy and
+    confirm login works end-to-end. The app stays at one container, so
+    sessions and rate-limit counters need no shared cache.
 
 ## Stage E - resume the course phases
 
@@ -411,7 +407,7 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
   Stage C, step 18: build the check gate (GitHub Actions and branch
   protection), then seed the bug branches from the latest `baseline` (step 19).
   The Stage C bugs do not depend on Stage D (gitleaks, the
-  infrastructure checks, `config.hosts`, and the cache store); any bug
+  infrastructure checks, and `config.hosts`); any bug
   Stage D would have caught is recorded as a miss in the "before" result.** On 2026-11-23 step 10 changed
   from a featured-image URL to importing a post body from a URL, which keeps
   the SSRF surface without image handling (journal Entry #17). (Status re-checked against the
@@ -433,16 +429,15 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
     with its manual approval now live in their own folder,
     `infra/pipeline/` (not in `infra/bootstrap/` as step 16 says). The
     infrastructure pipeline plans with a read-only role and
-    `-refresh=false` (Entry #15). `tofu fmt -check`, `tofu validate`, and
-    the scanner moved to step 22.
+    `-refresh=false` (Entry #15). The scanner moved to step 22.
   - Step 17 is done. The app was deployed and served at
     `https://litepress.bayram.link` (Entry #16), and CloudWatch log metric
     filters and alarms exist (failed logins, 401, 403, 5xx, unhealthy
     hosts). The `config.hosts` allowlist is still commented out in
     `config/environments/production.rb`, and no shared cache store is set;
     instead, the service runs one app container (commit "Run one app
-    container"), so sessions and rate-limit counters stay consistent. Both
-    moved to step 23.
+    container"), so sessions and rate-limit counters stay consistent. The
+    allowlist moved to step 23; the single container stays.
   - On 2026-11-23 the user tore down `main/` and `pipeline/` after
     tagging, to save cost; `bootstrap/` and its state are kept, so the next
     deploy starts at `pipeline/`. The app is down until then.
