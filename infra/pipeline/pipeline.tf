@@ -69,6 +69,9 @@ resource "aws_codestarconnections_connection" "github" {
 # Artifact bucket: CodePipeline passes the source and the plan through it
 # ---------------------------------------------------------------------------
 
+# Accepted (AWS-0132): the only sensitive file here, the saved plan, is
+# already encrypted by OpenTofu with the state CMK (infra/main/main.tf).
+#trivy:ignore:AWS-0132:exp:2027-06-01
 resource "aws_s3_bucket" "artifacts" {
   bucket        = "litepress-infra-pipeline-${local.account_id}"
   force_destroy = true

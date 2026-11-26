@@ -34,6 +34,7 @@
 /config/*.key
 .DS_Store
 notes.md
+interview-notes.md
 
 # OpenTofu: state, plans and every file tofu regenerates never go into git
 # (SEC-8). Provider versions are pinned in the .tf files instead of the lock file.

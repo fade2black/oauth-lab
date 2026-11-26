@@ -47,6 +47,15 @@ jobs:
       - name: Scan for secrets
         run: betterleaks git . --redact -v --log-opts=HEAD
 
+      - name: Install Trivy
+        run: |
+          curl -sSfL -o /tmp/trivy.tar.gz https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.tar.gz
+          echo "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf  /tmp/trivy.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/trivy.tar.gz -C /usr/local/bin trivy
+
+      - name: Scan infrastructure code
+        run: trivy config --skip-check-update --severity HIGH,CRITICAL --exit-code 1 .
+
       - name: Install gems
         run: bundle install
 

@@ -928,3 +928,73 @@ the AWS pipeline". This goes slightly against the "AWS wherever one fits"
 choice of Entry #12, but the source and Dependabot already live on GitHub,
 and checking every branch while deploying only from the main branch is a
 standard industry pattern.
+
+## Entry #24 - 26 Nov, 2026 - Trivy triage of the baseline infrastructure
+
+**Problem.** The Trivy gate will fail on HIGH and CRITICAL findings, but the
+first `trivy config .` on `baseline` (Trivy 0.76.2) reported 1 CRITICAL and
+6 HIGH findings in the OpenTofu code. A gate that is red on the baseline
+cannot show which seeded bug turned it red, so every finding needed a
+decision before the gate is added.
+
+**Decisions.**
+
+| Rule | Resource | Decision | Reason |
+|---|---|---|---|
+| AWS-0095 | `aws_sns_topic.alerts` | Fixed | A customer-managed key (CMK) costs about 1 USD a month. The AWS-managed key `alias/aws/sns` would have silenced the finding but broken alerting, because CloudWatch alarms can publish to an encrypted topic only if the key policy allows `cloudwatch.amazonaws.com`. |
+| AWS-0015 | `aws_cloudtrail.main` | Fixed | The audit trail now has its own CMK, so reading it needs `kms:Decrypt` as well as `s3:GetObject`. The key policy limits CloudTrail to this trail with `aws:SourceArn`. |
+| AWS-0104 | `aws_vpc_security_group_egress_rule.app_to_https` | Accepted | The post import fetches any URL an author gives, so the destinations cannot be listed. Only port 443 is open, and the importer blocks SSRF. |
+| AWS-0053 | `aws_lb.app` | Accepted | The load balancer is the site's only public entry point by design; the containers and the database are private. |
+| AWS-0132 | log bucket encryption | Accepted | Load balancer access logs support only SSE-S3; the CloudTrail files in the bucket use their own CMK. |
+| AWS-0132 | `aws_s3_bucket.pipeline` | Accepted | The bucket holds only source and build output, with no secrets. |
+| AWS-0132 | `aws_s3_bucket.artifacts` | Accepted | The only sensitive file, the saved plan, is already encrypted by OpenTofu with the state CMK. |
+
+**How acceptances are recorded.** Each accepted finding has an inline
+`#trivy:ignore:<rule>:exp:2027-06-01` comment directly above its resource,
+with the reason beside it. A rule-wide ignore in `.trivyignore` was
+rejected: ignoring AWS-0132 for the whole repository would also hide a new
+unencrypted bucket. A test in a scratch copy confirmed the
+scope: a new bucket added to `infra/main/pipeline.tf`, next to an ignored
+one, was still reported (AWS-0132 and four public-access-block rules). The
+expiry date forces the acceptances to be reviewed again.
+
+**Result.** `trivy config --severity HIGH,CRITICAL --exit-code 1 .` passes on
+`baseline`. The two new keys still need a deploy to confirm that alarm
+emails arrive and that CloudTrail delivers without errors.
+
+## Entry #25 - 26 Nov, 2026 - The Trivy gate stays at HIGH and CRITICAL
+
+**Problem.** Bug 13 (`ruby:latest` as the base image) was seen by Trivy as
+DS-0001 (MEDIUM), but the gate fails only on HIGH and CRITICAL, so the check
+stayed green. Failing on every level would first need the 21 MEDIUM and LOW
+findings on `baseline` to be fixed or accepted.
+
+**Decision.** The gate stays at HIGH and CRITICAL for this demo project,
+because of the time left. The full scan of `baseline` at every level is kept
+in `evidence/trivy-baseline-full.txt` (6 MEDIUM, 15 LOW; made from
+`git archive HEAD`, so local state files are not scanned). Bug 13 is
+recorded as a miss caused by the threshold.
+
+**Why.** A threshold is a trade-off, and bug 13 shows its cost: the scanner
+saw the bug, and the gate let it through. In production, every finding at
+every level must be fixed or accepted with a reason, and the gate should
+fail on MEDIUM too, or at least on rules such as DS-0001.
+
+## Entry #26 - 26 Nov, 2026 - Trivy has no working IAM wildcard rule
+
+**Finding.** Bug 14 gives the ECS execution role `actions = ["*"]` and
+`resources = ["*"]`. Trivy 0.76.2 reported nothing at any severity, and the
+GitHub Actions gate stayed green. The rule bundle has one IAM wildcard rule,
+AWS-0057, and it is marked `deprecated: true` with no replacement. It did not
+fire even with `--include-deprecated-checks`, on this code or on three small
+test files (an `aws_iam_policy_document`, an inline `jsonencode` policy, and
+an `aws_iam_policy`).
+
+**Why it matters.** A scanner's rule set changes between versions, and the
+vendor decides the balance between catches and false alarms. Every `"*"` is
+not a bug: `ecr:GetAuthorizationToken` must use `resources = ["*"]`. Only a
+seeded bug showed this gap.
+
+**Decision.** Bug 14 is recorded as missed. A Semgrep custom rule (step 25)
+will flag the dangerous combination, every action on every resource, so one
+tool covers another's gap.
