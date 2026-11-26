@@ -179,7 +179,7 @@ push a commit that changes `main/`.
 | `database.tf` | RDS PostgreSQL 17 in the private subnets, encrypted, with daily backups. AWS generates the master password and keeps it in Secrets Manager. |
 | `secrets.tf` | Three Secrets Manager entries: Rails' `secret_key_base` and the JWT signing key, which OpenTofu generates without ever writing them to the state, and `litepress/cognito`, which holds the four Cognito settings (issuer, client id, client secret, login domain) as JSON. |
 | `ecs.tf` | The ECS cluster, task definition and service on Fargate, the SSM parameter `/litepress/image-tag` with the current image tag, the execution role, the app log group, and the firewall rules between load balancer, containers and database. The app has no AWS permissions of its own. |
-| `monitoring.tf` | Email alerts through SNS, CloudWatch alarms on failed logins, HTTP 401 and 403 responses, server errors and unhealthy containers, a log bucket, and a CloudTrail trail that records every AWS API call. |
+| `monitoring.tf` | Email alerts through an SNS topic encrypted with its own KMS key, CloudWatch alarms on failed logins, HTTP 401 and 403 responses, server errors and unhealthy containers, a log bucket, and a CloudTrail trail, encrypted with its own KMS key, that records every AWS API call. |
 | `pipeline.tf` | The app pipeline: Source (GitHub), Build (`buildspec.yml` at the repository root: tests and scanners, then the image, whose tag it writes to `/litepress/image-tag`), Deploy (ECS). |
 
 ```
@@ -191,7 +191,16 @@ tofu apply main.tfplan
 
 After the first apply, an administrator does one thing once:
 **confirm the alerts subscription.** AWS emails a confirmation link to the
-alerts address; alerts arrive only after it is clicked.
+alerts address; alerts arrive only after it is clicked. To check that the
+encrypted topic delivers alarms, force one alarm into the alarm state and
+wait for the email (the alarm returns to normal at its next evaluation):
+
+```
+aws cloudwatch set-alarm-state --alarm-name litepress-server-errors \
+  --state-value ALARM --state-reason "Delivery test"
+```
+
+No email means the KMS key policy does not let CloudWatch use the key.
 
 No secret has to be stored by hand: OpenTofu generates or copies every
 secret the app needs (see `main/secrets.tf`), and production needs no Rails

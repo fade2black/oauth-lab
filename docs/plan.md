@@ -471,7 +471,19 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
   before the course phases build the full program.
 - Stage D (CI/CD and deployment hardening): started. Created on
   2026-11-23 from Stage B's open items (steps 21 to 23). Step 21 is done
-  (2026-11-25, betterleaks); steps 22 and 23 are next.
+  (2026-11-25, betterleaks). Step 22 is in progress: Trivy 0.76.2 was
+  chosen as the IaC scanner (run as a pinned binary with a checksum check,
+  because Trivy and KICS were both hit by TeamPCP in 2026), and the first
+  `trivy config .` on `baseline` found 29 findings (1 CRITICAL: egress to
+  `0.0.0.0/0` on port 443; 6 HIGH: the public ALB, the unencrypted SNS topic,
+  and no customer-managed key for CloudTrail and three S3 buckets). The
+  triage is done (2026-11-26, journal Entry #24): the SNS topic and CloudTrail
+  got their own KMS keys, and the other five findings are accepted with
+  inline `#trivy:ignore:<rule>:exp:2027-06-01` comments (no `.trivyignore`,
+  so a new resource is still scanned); the HIGH and CRITICAL scan is now
+  clean. The two new keys are not deployed yet. Next, the Trivy gate is added
+  to GitHub Actions (HIGH and CRITICAL fail the check), bugs 12 to 18 are
+  seeded one by one against it, and bug 10 is retested. Step 23 follows.
 - Stage E (course phases): not started (Phases I and II are already done;
   see CLAUDE.md section 3). Step 26 (pentest of the deployed app) was added on
   2026-11-24. Step 25 (Semgrep) was added on 2026-11-23; it

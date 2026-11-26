@@ -1,10 +1,12 @@
 # Monitoring and audit:
-# - an SNS topic that emails alerts to the administrator;
+# - an SNS topic, encrypted with its own KMS key, that emails alerts to the
+#   administrator;
 # - CloudWatch metric filters that count security events in the Rails log,
 #   and alarms on them and on the load balancer's error and health metrics;
 # - one S3 bucket for the CloudTrail audit log and the load balancer's
 #   access logs;
-# - a CloudTrail trail that records every AWS API call in the account.
+# - a CloudTrail trail, encrypted with its own KMS key, that records every AWS
+#   API call in the account.
 
 variable "alert_email" {
   description = "Email address that receives the alerts. Not stored in the code; pass it with -var or the TF_VAR_alert_email environment variable."
@@ -17,8 +19,37 @@ data "aws_caller_identity" "current" {}
 # Alert delivery
 # ---------------------------------------------------------------------------
 
+# Encrypts the alert topic. A customer-managed key is needed because
+# CloudWatch alarms can publish to an encrypted topic only if the key policy
+# lets cloudwatch.amazonaws.com use the key; an AWS-managed key cannot allow it.
+resource "aws_kms_key" "alerts" {
+  description         = "Encrypts the litepress-alerts SNS topic"
+  enable_key_rotation = true
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "AccountAdministers"
+        Effect    = "Allow"
+        Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
+        Action    = "kms:*"
+        Resource  = "*"
+      },
+      {
+        Sid       = "CloudWatchAlarmsPublish"
+        Effect    = "Allow"
+        Principal = { Service = "cloudwatch.amazonaws.com" }
+        Action    = ["kms:Decrypt", "kms:GenerateDataKey*"]
+        Resource  = "*"
+      }
+    ]
+  })
+}
+
 resource "aws_sns_topic" "alerts" {
-  name = "litepress-alerts"
+  name              = "litepress-alerts"
+  kms_master_key_id = aws_kms_key.alerts.arn
 }
 
 # AWS sends a confirmation email; alerts arrive only after the link in it
@@ -154,6 +185,9 @@ resource "aws_s3_bucket_public_access_block" "logs" {
 }
 
 # Load balancer access logs support only S3-managed encryption (SSE-S3).
+# Accepted (AWS-0132): a CMK is not possible here; the CloudTrail files in
+# this bucket are encrypted with their own CMK (aws_kms_key.cloudtrail).
+#trivy:ignore:AWS-0132:exp:2027-06-01
 resource "aws_s3_bucket_server_side_encryption_configuration" "logs" {
   bucket = aws_s3_bucket.logs.id
 
@@ -267,6 +301,44 @@ resource "aws_s3_bucket_policy" "logs" {
 # CloudTrail
 # ---------------------------------------------------------------------------
 
+# Encrypts the CloudTrail log files. Reading the trail then needs kms:Decrypt
+# on this key as well as s3:GetObject on the bucket.
+resource "aws_kms_key" "cloudtrail" {
+  description         = "Encrypts the litepress CloudTrail log files"
+  enable_key_rotation = true
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "AccountAdministers"
+        Effect    = "Allow"
+        Principal = { AWS = "arn:aws:iam::${local.account_id}:root" }
+        Action    = "kms:*"
+        Resource  = "*"
+      },
+      {
+        Sid       = "CloudTrailEncrypts"
+        Effect    = "Allow"
+        Principal = { Service = "cloudtrail.amazonaws.com" }
+        Action    = "kms:GenerateDataKey*"
+        Resource  = "*"
+        Condition = {
+          StringEquals = { "aws:SourceArn" = local.trail_arn }
+          StringLike   = { "kms:EncryptionContext:aws:cloudtrail:arn" = "arn:aws:cloudtrail:*:${local.account_id}:trail/*" }
+        }
+      },
+      {
+        Sid       = "CloudTrailDescribes"
+        Effect    = "Allow"
+        Principal = { Service = "cloudtrail.amazonaws.com" }
+        Action    = "kms:DescribeKey"
+        Resource  = "*"
+      }
+    ]
+  })
+}
+
 # Records every AWS API call in all regions, including IAM and other global
 # services. Log file validation lets us prove later that no log was changed.
 resource "aws_cloudtrail" "main" {
@@ -276,6 +348,7 @@ resource "aws_cloudtrail" "main" {
   is_multi_region_trail         = true
   include_global_service_events = true
   enable_log_file_validation    = true
+  kms_key_id                    = aws_kms_key.cloudtrail.arn
 
   depends_on = [aws_s3_bucket_policy.logs]
 }

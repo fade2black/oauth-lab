@@ -928,3 +928,36 @@ the AWS pipeline". This goes slightly against the "AWS wherever one fits"
 choice of Entry #12, but the source and Dependabot already live on GitHub,
 and checking every branch while deploying only from the main branch is a
 standard industry pattern.
+
+## Entry #24 - 26 Nov, 2026 - Trivy triage of the baseline infrastructure
+
+**Problem.** The Trivy gate will fail on HIGH and CRITICAL findings, but the
+first `trivy config .` on `baseline` (Trivy 0.76.2) reported 1 CRITICAL and
+6 HIGH findings in the OpenTofu code. A gate that is red on the baseline
+cannot show which seeded bug turned it red, so every finding needed a
+decision before the gate is added.
+
+**Decisions.**
+
+| Rule | Resource | Decision | Reason |
+|---|---|---|---|
+| AWS-0095 | `aws_sns_topic.alerts` | Fixed | A customer-managed key (CMK) costs about 1 USD a month. The AWS-managed key `alias/aws/sns` would have silenced the finding but broken alerting, because CloudWatch alarms can publish to an encrypted topic only if the key policy allows `cloudwatch.amazonaws.com`. |
+| AWS-0015 | `aws_cloudtrail.main` | Fixed | The audit trail now has its own CMK, so reading it needs `kms:Decrypt` as well as `s3:GetObject`. The key policy limits CloudTrail to this trail with `aws:SourceArn`. |
+| AWS-0104 | `aws_vpc_security_group_egress_rule.app_to_https` | Accepted | The post import fetches any URL an author gives, so the destinations cannot be listed. Only port 443 is open, and the importer blocks SSRF. |
+| AWS-0053 | `aws_lb.app` | Accepted | The load balancer is the site's only public entry point by design; the containers and the database are private. |
+| AWS-0132 | log bucket encryption | Accepted | Load balancer access logs support only SSE-S3; the CloudTrail files in the bucket use their own CMK. |
+| AWS-0132 | `aws_s3_bucket.pipeline` | Accepted | The bucket holds only source and build output, with no secrets. |
+| AWS-0132 | `aws_s3_bucket.artifacts` | Accepted | The only sensitive file, the saved plan, is already encrypted by OpenTofu with the state CMK. |
+
+**How acceptances are recorded.** Each accepted finding has an inline
+`#trivy:ignore:<rule>:exp:2027-06-01` comment directly above its resource,
+with the reason beside it. A rule-wide ignore in `.trivyignore` was
+rejected: ignoring AWS-0132 for the whole repository would also hide a new
+unencrypted bucket, such as bug 18. A test in a scratch copy confirmed the
+scope: a new bucket added to `infra/main/pipeline.tf`, next to an ignored
+one, was still reported (AWS-0132 and four public-access-block rules). The
+expiry date forces the acceptances to be reviewed again.
+
+**Result.** `trivy config --severity HIGH,CRITICAL --exit-code 1 .` passes on
+`baseline`. The two new keys still need a deploy to confirm that alarm
+emails arrive and that CloudTrail delivers without errors.

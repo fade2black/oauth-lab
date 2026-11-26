@@ -37,6 +37,9 @@ data "aws_codestarconnections_connection" "github" {
 # Artifact bucket: CodePipeline passes files between stages through it
 # ---------------------------------------------------------------------------
 
+# Accepted (AWS-0132): the bucket holds only the source and build output, no
+# secrets; public access is blocked and files expire after 30 days.
+#trivy:ignore:AWS-0132:exp:2027-06-01
 resource "aws_s3_bucket" "pipeline" {
   bucket        = "litepress-pipeline-${local.account_id}"
   force_destroy = true
