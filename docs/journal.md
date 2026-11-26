@@ -979,3 +979,22 @@ recorded as a miss caused by the threshold.
 saw the bug, and the gate let it through. In production, every finding at
 every level must be fixed or accepted with a reason, and the gate should
 fail on MEDIUM too, or at least on rules such as DS-0001.
+
+## Entry #26 - 26 Nov, 2026 - Trivy has no working IAM wildcard rule
+
+**Finding.** Bug 14 gives the ECS execution role `actions = ["*"]` and
+`resources = ["*"]`. Trivy 0.76.2 reported nothing at any severity, and the
+GitHub Actions gate stayed green. The rule bundle has one IAM wildcard rule,
+AWS-0057, and it is marked `deprecated: true` with no replacement. It did not
+fire even with `--include-deprecated-checks`, on this code or on three small
+test files (an `aws_iam_policy_document`, an inline `jsonencode` policy, and
+an `aws_iam_policy`).
+
+**Why it matters.** A scanner's rule set changes between versions, and the
+vendor decides the balance between catches and false alarms. Every `"*"` is
+not a bug: `ecr:GetAuthorizationToken` must use `resources = ["*"]`. Only a
+seeded bug showed this gap.
+
+**Decision.** Bug 14 is recorded as missed. A Semgrep custom rule (step 25)
+will flag the dangerous combination, every action on every resource, so one
+tool covers another's gap.
