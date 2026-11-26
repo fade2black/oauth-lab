@@ -481,9 +481,13 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
   got their own KMS keys, and the other five findings are accepted with
   inline `#trivy:ignore:<rule>:exp:2027-06-01` comments (no `.trivyignore`,
   so a new resource is still scanned); the HIGH and CRITICAL scan is now
-  clean. The two new keys are not deployed yet. Next, the Trivy gate is added
-  to GitHub Actions (HIGH and CRITICAL fail the check), bugs 12 to 18 are
-  seeded one by one against it, and bug 10 is retested. Step 23 follows.
+  clean. The two new keys are not deployed yet. The Trivy gate is added to
+  `.github/workflows/ci.yml` (2026-11-26): the pinned 0.76.2 binary with a
+  SHA-256 check, run with `--skip-check-update` (the rules built into the
+  binary, so the scan is reproducible) and `--exit-code 1` on HIGH and
+  CRITICAL; its first GitHub Actions run is not confirmed yet. Next, bugs 12
+  to 18 are seeded one by one against it, and bug 10 is retested. Step 23
+  follows.
 - Stage E (course phases): not started (Phases I and II are already done;
   see CLAUDE.md section 3). Step 26 (pentest of the deployed app) was added on
   2026-11-24. Step 25 (Semgrep) was added on 2026-11-23; it

@@ -60,6 +60,12 @@ Docker container on Amazon ECS on Fargate, with Amazon RDS for PostgreSQL.
   1.10.1). Run it before you push; GitHub Actions runs the same scan on every
   push. Known false positives (the throwaway test-database password) are
   listed in `.betterleaksignore`.
+- `trivy config --skip-check-update --severity HIGH,CRITICAL --exit-code 1 .`
+  scans the OpenTofu code and the `Dockerfile` for insecure settings (install
+  it with `brew install trivy`, version 0.76.2). GitHub Actions runs the same
+  scan on every push and fails on a HIGH or CRITICAL finding. Accepted
+  findings carry an inline `#trivy:ignore:<rule>:exp:<date>` comment, with
+  the reason, directly above their resource.
 
 ## Deploy
 
