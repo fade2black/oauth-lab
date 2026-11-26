@@ -998,3 +998,22 @@ seeded bug showed this gap.
 **Decision.** Bug 14 is recorded as missed. A Semgrep custom rule (step 25)
 will flag the dangerous combination, every action on every resource, so one
 tool covers another's gap.
+
+## Entry #27 - 26 Nov, 2026 - Trivy cannot see into an unresolved jsonencode
+
+**Finding.** The bug 10 retest (a plain-text `SECRET_KEY_BASE` in the ECS
+task definition) stayed green with Trivy in the gate. Trivy has a rule for
+it, AWS-0036 (CRITICAL), and it fired on a small test task definition with
+only fixed values. Adding one value that exists only after deploy,
+`aws_db_instance.main.address`, made the finding disappear: Trivy cannot
+build the `jsonencode` string, so it skips the whole container definition.
+The real task definition always holds such values.
+
+**Why it matters.** This gap is different from bug 14. There the rule is
+gone; here the rule exists but cannot see the code. A green scan does not
+mean the scanner read the code.
+
+**Decision.** Custom rules are not added yet. After Semgrep is added
+(step 25), the uncaught bugs (5, 10, 13, and 14) are re-run against Trivy,
+betterleaks, and Semgrep together, and only a bug that all three miss gets a
+custom rule.

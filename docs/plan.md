@@ -196,7 +196,7 @@ never checked.
 | 7 | `vuln/draft-readable` | A draft readable by other users (checked as a published post) | the AUTHZ-3 tests | done (2026-11-25) | caught by the AUTHZ-3 tests (an IDOR, insecure direct object reference); missed by Brakeman |
 | 8 | `vuln/login-csrf-cognito` | Login CSRF through an unbound `state` (redone on Cognito) | the login tests | done (2026-11-25) | caught by the login tests; missed by Brakeman |
 | 9 | `vuln/committed-secret` | A committed key or `.env` file | betterleaks (step 21) | done (2026-11-25) | caught by betterleaks in the GitHub Actions gate (rule `aws-access-token`); missed by `bin/ci` |
-| 10 | `vuln/plaintext-secret-task-def` | `SECRET_KEY_BASE` in plain text in the ECS task definition (`environment` instead of `secrets`) | the IaC scanner (step 22) | done (2026-11-25) | missed by everything: betterleaks does not flag a `name = "…", value = "…"` pair, and `bin/ci` does not read OpenTofu files. A tested custom betterleaks rule catches it; it is added only if the step 22 scanner does not |
+| 10 | `vuln/plaintext-secret-task-def` | `SECRET_KEY_BASE` in plain text in the ECS task definition (`environment` instead of `secrets`) | the IaC scanner (step 22) | done (2026-11-25) | missed by everything: betterleaks does not flag a `name = "…", value = "…"` pair, and `bin/ci` does not read OpenTofu files. A tested custom betterleaks rule catches it; it is added only if the step 22 scanner does not. Retest on 2026-11-26 with Trivy in the gate (merged `baseline`, confirmed in GitHub Actions): still missed. Trivy has the rule (AWS-0036, CRITICAL), but it skips the whole `container_definitions` because the `jsonencode` holds a value known only after deploy (`aws_db_instance.main.address`); a test file without that value is flagged |
 | 11 | `vuln/vulnerable-gem` | An old vulnerable gem in `Gemfile.lock` | `bundler-audit` | done (2026-11-25) | caught by `bundler-audit` (CVE-2020-26298, Medium, in redcarpet 3.5.0); missed by Brakeman and the tests, because the code is unchanged |
 | 12 | `vuln/container-root` | The container runs as root | the IaC scanner (Stage D) | done (2026-11-26) | caught by Trivy in the GitHub Actions gate (DS-0002, HIGH: no non-root `USER` in the `Dockerfile`); `bin/ci` did not run after it, and would not catch it |
 | 13 | `vuln/unpinned-base-image` | An unpinned base image (`ruby:latest`) | the IaC scanner, or the ECR image scan (AWS layer) | done (2026-11-26) | missed by the gate: Trivy reports it as DS-0001 (MEDIUM), but the gate fails only on HIGH and CRITICAL, so the check stays green (confirmed in GitHub Actions); `bin/ci` and betterleaks do not read the base image |
@@ -253,6 +253,10 @@ shows what each check adds.
     d. Give every custom rule its own test file and run `semgrep --test`.
     e. Run Semgrep in CodeBuild from the official Docker image, failing the
        build on a finding; comparing with step 20 shows what Semgrep adds.
+    f. Re-run the uncaught bugs (5, 10, 13, and 14) against Trivy,
+       betterleaks, and Semgrep together (decided 2026-11-26). Only for a bug
+       that all three still miss, decide which custom rule to add (Semgrep,
+       or the tested betterleaks rule held back for bug 10).
 26. Pentest the deployed app (decided 2026-11-24), as part of Phase 8
     (Adversarial Validation), once the app is hardened:
     a. Deploy the final app and scan it from outside, as an attacker would:
@@ -478,7 +482,7 @@ pentest uses Nmap, testssl.sh, and manual tests, without Nikto and Nessus
     user's own account.
 - Stage C (seed vulnerabilities and try out): started 2026-11-24. Step 18a
   is done, and bugs 1 to 11 are seeded and recorded in the bug tracker
-  (2026-11-24 and 2026-11-25); bugs 12 and 13 are done (2026-11-26; 12 caught by Trivy, 13 missed by the gate threshold), and bug 14 is done (missed by Trivy); the bug 10 retest is next. On 2026-11-26 the secret-in-image bug was dropped as redundant with bugs 9 and 10, and the database security group, CloudTrail, and state bucket bugs were dropped, because this is an AppSec demo that needs only one or two bugs per area (bugs 10 and 14 cover AWS): `.github/workflows/ci.yml` runs `bin/ci` on every push and pull
+  (2026-11-24 and 2026-11-25); bugs 12 and 13 are done (2026-11-26; 12 caught by Trivy, 13 missed by the gate threshold), and bug 14 is done (missed by Trivy); the bug 10 retest is done (still missed). The bugs no check catches are 5, 10, 13, and 14. On 2026-11-26 the secret-in-image bug was dropped as redundant with bugs 9 and 10, and the database security group, CloudTrail, and state bucket bugs were dropped, because this is an AppSec demo that needs only one or two bugs per area (bugs 10 and 14 cover AWS): `.github/workflows/ci.yml` runs `bin/ci` on every push and pull
   request (docs-only and Markdown-only changes are skipped) and its first
   run was green. Step 18b (branch protection) is skipped for now (user
   decision, 2026-11-24): the repository is private, and a free GitHub
