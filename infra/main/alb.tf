@@ -32,6 +32,9 @@ resource "aws_vpc_security_group_ingress_rule" "alb_https" {
   to_port           = 443
 }
 
+# Accepted (AWS-0053): the load balancer is the site's only public entry
+# point by design; the containers and the database stay private.
+#trivy:ignore:AWS-0053:exp:2027-06-01
 resource "aws_lb" "app" {
   name               = "litepress"
   load_balancer_type = "application"

@@ -58,7 +58,12 @@ resource "aws_vpc_security_group_ingress_rule" "db_from_app" {
 }
 
 # Containers -> internet over HTTPS: ECR (image pull), Secrets Manager,
-# CloudWatch Logs, and Cognito (token exchange and signing keys).
+# CloudWatch Logs, Cognito (token exchange and signing keys), and the post
+# import, which fetches any URL an author gives.
+# Accepted (AWS-0104): the import's destinations cannot be listed in advance;
+# only port 443 is open, and the importer blocks SSRF (ssrf_filter). Fix in
+# production: VPC endpoints plus an egress proxy or firewall.
+#trivy:ignore:AWS-0104:exp:2027-06-01
 resource "aws_vpc_security_group_egress_rule" "app_to_https" {
   security_group_id = aws_security_group.app.id
   description       = "HTTPS to AWS services and Cognito"
