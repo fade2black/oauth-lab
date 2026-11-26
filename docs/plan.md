@@ -284,6 +284,28 @@ is already hosted in Amazon Route 53. The app is served at
 `litepress.bayram.link`; `auth.bayram.link` may serve as a custom domain for
 the Cognito login page (its certificate must be issued in `us-east-1`).
 
+## Schedule (decided 2026-11-26)
+
+The project must be finished by 2026-12-03. Each document stays short and
+holds only project-specific facts.
+
+| Day | Work |
+|---|---|
+| Nov 26 | Confirm that the Trivy run is green, seed bugs 12 to 18, and retest bug 10. |
+| Nov 27 | Add Semgrep to GitHub Actions (step 25), set the `config.hosts` allowlist (step 23), and deploy. |
+| Nov 28 | Write the Manual Security Review (Phase 3) and the Tool Selection Report (Phase 4). |
+| Nov 29 | Write the DevSecOps Pipeline, the Security Gate Policy (Phases 5 and 6), and the Deployment and Hardening Report (Phase 7). |
+| Nov 30 | Re-run the bug branches through the full gate, run the light pentest (step 26), and write the Validation Report (Phase 8). |
+| Dec 1 | Write the Findings Management Process, the Developer Guidance Package, and the OWASP/CWE Mapping (Phases 9 to 11). |
+| Dec 2 | Write the Security Metrics Report (Phase 12), the AI Assessment Report, the Secure Development Policy, and the Executive Summary. |
+| Dec 3 | Keep the day as a buffer for the final review, the journal pass, and the decision to keep or tear down the deployment. |
+| Dec 4 to 6 | Hold three review sessions in which Claude quizzes the user on what was built, the decisions made, and why. |
+
+Cuts made to fit the date: Semgrep taint mode (step 25c) is dropped;
+Semgrep runs only in GitHub Actions, not in CodeBuild (step 25e); the
+pentest uses Nmap, testssl.sh, and manual tests, without Nikto and Nessus
+(step 26a).
+
 ## Status
 
 - Stage A: done on 2026-11-23 and tagged `baseline-clean` (commit `18b6723`). Step 1 (migrate SQLite to PostgreSQL via docker
@@ -485,7 +507,7 @@ the Cognito login page (its certificate must be issued in `us-east-1`).
   `.github/workflows/ci.yml` (2026-11-26): the pinned 0.76.2 binary with a
   SHA-256 check, run with `--skip-check-update` (the rules built into the
   binary, so the scan is reproducible) and `--exit-code 1` on HIGH and
-  CRITICAL; its first GitHub Actions run is not confirmed yet. Next, bugs 12
+  CRITICAL; its first GitHub Actions run (commit `94004a1`) was green. Next, bugs 12
   to 18 are seeded one by one against it, and bug 10 is retested. Step 23
   follows.
 - Stage E (course phases): not started (Phases I and II are already done;
