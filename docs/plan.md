@@ -504,6 +504,7 @@ pentest uses Nmap, testssl.sh, and manual tests, without Nikto and Nessus
   CRITICAL; its first GitHub Actions run (commit `94004a1`) was green. Next, bugs 12
   to 14 are seeded one by one against it, and bug 10 is retested. Step 23
   follows.
+- Step 25 setup (2026-11-26): Semgrep 1.187.0 is installed with Homebrew, and a hello-world rule (`$X.html_safe`) found the Markdown helper's `html_safe`. `semgrep scan` exits 0 with findings unless `--error` is given; scans use `--metrics=off`. Next: pin it in GitHub Actions, run `p/ruby` and `p/rails`, and write the custom rules.
 - Stage E (course phases): not started (Phases I and II are already done;
   see CLAUDE.md section 3). Step 26 (pentest of the deployed app) was added on
   2026-11-24. Step 25 (Semgrep) was added on 2026-11-23; it
