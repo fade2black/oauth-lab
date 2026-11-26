@@ -85,7 +85,7 @@ file first in any new session before continuing the work, and keep its status
 section current as steps complete.
 
 **Decision (2026-11-18):** the project moved from Azure to AWS and from Entra
-ID to Amazon Cognito, with the instructor's agreement (journal Entry #12). It
+ID to Amazon Cognito, with the instructor's agreement. It
 runs in the user's own AWS account, and the app is served at
 `https://litepress.bayram.link` (DNS in Route 53).
 

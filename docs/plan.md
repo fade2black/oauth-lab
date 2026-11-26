@@ -33,10 +33,9 @@ used to list as undecided.
    rather than building out a full CMS API)
 7. Add admin views for user management and API-client management. ✅
    (users may now hold several roles)
-8. Switch human login from Microsoft Entra ID to Amazon Cognito (journal
-   Entry #12), keeping the same flow (authorization code with PKCE, `state`
+8. Switch human login from Microsoft Entra ID to Amazon Cognito, keeping the same flow (authorization code with PKCE, `state`
    and `nonce` bound to the session):
-   a. Write the infrastructure as OpenTofu code (journal Entry #13), region
+   a. Write the infrastructure as OpenTofu code, region
       `eu-central-1`. First `infra/bootstrap/`: the S3 bucket that holds the
       OpenTofu state (versioning, encryption, public access blocked, native
       locking), applied once from the laptop. Then `infra/main/`: the
@@ -72,7 +71,7 @@ used to list as undecided.
     size (100 KB) and time (5 seconds) limits, using the `ssrf_filter` gem
     for the address checks (threat A3; requirements INPUT-3 to INPUT-5). ✅ This replaced the featured-image URL
     on 2026-11-23, because images were too much formatting work for the
-    same SSRF surface (journal Entry #17).
+    same SSRF surface.
 11. Render post and comment bodies as Markdown through `redcarpet` and
     `sanitize` with an allowlist, under the existing Content Security Policy
     (threat A7; requirement INPUT-6). Kept small: one helper method, two
@@ -83,12 +82,12 @@ used to list as undecided.
 
 ## Stage B - basic end-to-end CI/CD and deployment on AWS
 
-AWS services are used wherever one fits (journal Entry #12). The source code
+AWS services are used wherever one fits. The source code
 stays on GitHub (AWS no longer offers CodeCommit to new customers), connected
 to CodePipeline through AWS CodeConnections; Dependabot keeps running on
 GitHub.
 
-Every AWS resource is OpenTofu code (journal Entry #13); nothing is created by
+Every AWS resource is OpenTofu code; nothing is created by
 hand in the console, except the one-time approval of the GitHub connection.
 The code is split in two: `infra/bootstrap/` (the state bucket, the GitHub
 connection, the pipelines, and their IAM roles), which the user applies from
@@ -133,8 +132,7 @@ Entra and is redone on Cognito here. The first try-out is expected to miss
 some bugs; those misses are the evidence for Stages D and E (which tools to add,
 what the gates must block).
 
-18. Build the check gate first (the two-layer flow, decided 2026-11-23,
-    journal Entry #23), so every bug branch is checked as soon as it is
+18. Build the check gate first (the two-layer flow, decided 2026-11-23), so every bug branch is checked as soon as it is
     pushed:
     a. Add a GitHub Actions workflow, `.github/workflows/ci.yml`, that runs
        `bin/ci` in the `ruby:3.4.13-slim` image, with a PostgreSQL service
@@ -234,7 +232,7 @@ shows what each check adds.
     governance on top of the one from Stages B and D. Phase 8 (Adversarial
     Validation) re-runs the Stage C branches through the improved pipeline;
     comparing that result with step 20 shows what the program now catches.
-25. Add Semgrep to the pipeline (decided 2026-11-23, journal Entry #20), as
+25. Add Semgrep to the pipeline (decided 2026-11-23), as
     part of Phases 4 to 6, after Stage C has recorded what the basic
     pipeline misses without it:
     a. Run the registry rule sets `p/ruby` and `p/rails` and compare their
@@ -275,8 +273,7 @@ shows what each check adds.
 
 ## Accounts
 
-The project runs in the user's own AWS account (decision 2026-11-18, journal
-Entry #12), in region `eu-central-1`; the Azure accounts are no longer used.
+The project runs in the user's own AWS account (decision 2026-11-18), in region `eu-central-1`; the Azure accounts are no longer used.
 The user works as an IAM user with `AdministratorAccess` and MFA, not as root,
 and the AWS CLI and OpenTofu 1.13 run from the laptop with the `default`
 profile. The domain `bayram.link`
@@ -311,7 +308,7 @@ pentest uses Nmap, testssl.sh, and manual tests, without Nikto and Nessus
 - Stage A: done on 2026-11-23 and tagged `baseline-clean` (commit `18b6723`). Step 1 (migrate SQLite to PostgreSQL via docker
   compose) is done: `Gemfile`, `config/database.yml`, and `db/schema.rb`
   updated, `docker-compose.yml` added, and the full test suite is green
-  against Postgres. See `docs/journal.md` Entry #2. Step 2 (`User` model
+  against Postgres. Step 2 (`User` model
   keyed by `oid`+`tid`, default role `reader` on first login, `current_user`
   now backed by the database) is done: migration, `app/models/user.rb`,
   `SessionsController#callback`, `ApplicationController#current_user`, and
@@ -360,8 +357,7 @@ pentest uses Nmap, testssl.sh, and manual tests, without Nikto and Nessus
   `allow_browser` check and session/CSRF plumbing don't apply to a
   stateless JSON API. Tests at every layer, including the `alg:none` and
   RS256-to-HS256 confusion attacks from AUTHN-10. Full suite: 88 runs, 276
-  assertions, 0 failures (confirmed stable across repeated runs, after
-  Entry #7's segfault fix); `bin/rubocop` and `bin/brakeman` both clean.
+  assertions, 0 failures (confirmed stable across repeated runs, after the segfault fix); `bin/rubocop` and `bin/brakeman` both clean.
   Step 7 (admin views) is done, together with a change to the role model:
   a user now holds one or more roles (`users.roles`, a PostgreSQL string
   array; permissions are the union of their roles' grants), so an admin who
@@ -377,18 +373,16 @@ pentest uses Nmap, testssl.sh, and manual tests, without Nikto and Nessus
   `bin/rubocop` and `bin/brakeman` clean. The app was then restyled with a
   dark theme (system fonts only, so the Content Security Policy stays
   `'self'`). A first run of the baseline gate found seven `bundler-audit`
-  advisories against Puma 8.0.2, fixed by upgrading Puma to 8.1.2 (journal
-  Entry #10). A review of the app against the requirements and threat model
+  advisories against Puma 8.0.2, fixed by upgrading Puma to 8.1.2. A review of the app against the requirements and threat model
   then found three code gaps (commenting on another user's draft, a combined
   rate-limit key on `/oauth/token`, and no 10-minute limit on login values),
-  all fixed with tests, and several document mismatches, all corrected
-  (journal Entry #11). It also found that search, featured-image fetching,
+  all fixed with tests, and several document mismatches, all corrected.
+  It also found that search, featured-image fetching,
   and Markdown - the surfaces for threats A3, A6, and A7 - did not exist yet;
   they became steps 9 to 11 (originally 8 to 10). Full suite: 115 runs, 388
   assertions, 0 failures. Then the user moved the project from Azure to AWS
-  and from Entra ID to Cognito (journal Entry #12); the login switch became
-  step 8. On 2026-11-19 OpenTofu was chosen for all infrastructure (journal
-  Entry #13). Step 8 is done: human login runs through Amazon Cognito
+  and from Entra ID to Cognito; the login switch became
+  step 8. On 2026-11-19 OpenTofu was chosen for all infrastructure. Step 8 is done: human login runs through Amazon Cognito
   (`app/services/cognito/`: discovery, ID-token checks of `iss`, `aud`,
   `token_use`, and `nonce`), users are keyed by `sub` + `iss`, no Entra code
   is left in `app/`, `config/`, or `test/`, sign-up requires a display name,
@@ -408,21 +402,21 @@ pentest uses Nmap, testssl.sh, and manual tests, without Nikto and Nessus
   `test/integration/post_import_test.rb` (5), each rejection checked for the
   right reason. Full suite: 143 runs, 462 assertions, 0 failures; RuboCop,
   the Brakeman scan, and `bundler-audit` are clean. No infrastructure change
-  was needed: the app's security group already allows outbound HTTPS
-  (journal Entry #18). Step 11 (Markdown) is done (2026-11-23): `markdown` in
+  was needed: the app's security group already allows outbound HTTPS.
+  Step 11 (Markdown) is done (2026-11-23): `markdown` in
   `app/helpers/application_helper.rb` renders with `redcarpet` 3.6.1
   (`escape_html`, `safe_links_only`) and then `sanitize` 7.0.2 with an
   allowlist; `app/views/posts/show.html.erb` uses it for post and comment
   bodies. `test/helpers/markdown_test.rb` (7 tests) covers script elements,
   event handlers, `javascript:` and `data:` links in several spellings, and
   elements outside the allowlist, and was confirmed to fail against an
-  unsafe helper (journal Entry #19). Full suite: 150 runs, 506 assertions, 0
+  unsafe helper. Full suite: 150 runs, 506 assertions, 0
   failures; RuboCop, the Brakeman scan, and `bundler-audit` are clean.
   Step 12 (the baseline gate) is done (2026-11-23). Updating Brakeman from
   8.1.0 to 8.1.1, which `bin/brakeman --ensure-latest` required, surfaced a
   critical remote-code-execution vulnerability in Ruby 3.4.10
   (CVE-2026-132825); Ruby was upgraded to 3.4.13 in `.ruby-version`, the
-  `Dockerfile`, and `buildspec.yml` together (journal Entry #21). `bin/ci`
+  `Dockerfile`, and `buildspec.yml` together. `bin/ci`
   then passed every step (setup, RuboCop, `bundler-audit`, Brakeman with 0
   warnings, 150 tests, seeds), and the production image was built and
   checked locally (Ruby 3.4.13, gems load, non-root user `rails`). **Next:
@@ -432,7 +426,7 @@ pentest uses Nmap, testssl.sh, and manual tests, without Nikto and Nessus
   infrastructure checks, and `config.hosts`); any bug
   Stage D would have caught is recorded as a miss in the "before" result.** On 2026-11-23 step 10 changed
   from a featured-image URL to importing a post body from a URL, which keeps
-  the SSRF surface without image handling (journal Entry #17). (Status re-checked against the
+  the SSRF surface without image handling. (Status re-checked against the
   code on 2026-11-23, because this section had not been updated since step 7.)
 - Stage B (AWS): done; its open items moved to Stage D on 2026-11-23. It was
   mostly built early, before steps 9 to 11, while step 8 was
@@ -441,19 +435,19 @@ pentest uses Nmap, testssl.sh, and manual tests, without Nikto and Nessus
   - Step 13 is done (gitleaks moved to step 21): the `Dockerfile` exists, and
     `buildspec.yml` runs `bin/ci` (RuboCop, `bundler-audit`, Brakeman, the
     tests) in the production Ruby image, then pushes the image to ECR and
-    records its tag in the SSM parameter `/litepress/image-tag` (Entry #16).
+    records its tag in the SSM parameter `/litepress/image-tag`.
   - Step 14 is done as code in `infra/main/` (`network.tf`, `database.tf`,
     `ecs.tf`, `alb.tf`, `dns.tf`, `monitoring.tf` with CloudTrail).
   - Step 15 is done: `infra/main/secrets.tf` holds three secrets that are
-    injected into the ECS task at runtime (Entry #15), and the app container
-    has no AWS permissions (Entry #14).
+    injected into the ECS task at runtime, and the app container
+    has no AWS permissions.
   - Step 16 is done. The app pipeline and the infrastructure pipeline
     with its manual approval now live in their own folder,
     `infra/pipeline/` (not in `infra/bootstrap/` as step 16 says). The
     infrastructure pipeline plans with a read-only role and
-    `-refresh=false` (Entry #15). The scanner moved to step 22.
+    `-refresh=false`. The scanner moved to step 22.
   - Step 17 is done. The app was deployed and served at
-    `https://litepress.bayram.link` (Entry #16), and CloudWatch log metric
+    `https://litepress.bayram.link`, and CloudWatch log metric
     filters and alarms exist (failed logins, 401, 403, 5xx, unhealthy
     hosts). The `config.hosts` allowlist is still commented out in
     `config/environments/production.rb`, and no shared cache store is set;
@@ -476,7 +470,7 @@ pentest uses Nmap, testssl.sh, and manual tests, without Nikto and Nessus
     paragraphs, headings, lists, code blocks, and quotes in post and comment
     bodies, which the CSS reset had removed. Testing also found that an
     author could comment on their own draft; comments are now allowed only
-    on published posts (AUTHZ-3, journal Entry #22).
+    on published posts (AUTHZ-3).
   - On 2026-11-23 the user decided against deploying into the course
     provider's AWS account, because the domain's Route 53 zone lives in the
     user's own account.
@@ -499,7 +493,7 @@ pentest uses Nmap, testssl.sh, and manual tests, without Nikto and Nessus
   `trivy config .` on `baseline` found 29 findings (1 CRITICAL: egress to
   `0.0.0.0/0` on port 443; 6 HIGH: the public ALB, the unencrypted SNS topic,
   and no customer-managed key for CloudTrail and three S3 buckets). The
-  triage is done (2026-11-26, journal Entry #24): the SNS topic and CloudTrail
+  triage is done (2026-11-26): the SNS topic and CloudTrail
   got their own KMS keys, and the other five findings are accepted with
   inline `#trivy:ignore:<rule>:exp:2027-06-01` comments (no `.trivyignore`,
   so a new resource is still scanned); the HIGH and CRITICAL scan is now
