@@ -167,9 +167,7 @@ what the gates must block).
        `Gemfile.lock`, a container running as root, an unpinned or outdated
        base image, an over-broad IAM
        (Identity and Access Management) role for CodeBuild or the ECS task
-       (`"Action": "*"`), a database security group open to the internet,
-       CloudTrail turned off, and an OpenTofu state bucket left unencrypted
-       or public. The infrastructure bugs are planted in the OpenTofu code,
+       (`"Action": "*"`). The infrastructure bugs are planted in the OpenTofu code,
        where the infrastructure-as-code scanner should catch them.
 20. Record the result: push each bug branch (the push run is the
     evidence; a pull request is optional and is opened once, for one
@@ -203,9 +201,6 @@ never checked.
 | 12 | `vuln/container-root` | The container runs as root | the IaC scanner (Stage D) | done (2026-11-26) | caught by Trivy in the GitHub Actions gate (DS-0002, HIGH: no non-root `USER` in the `Dockerfile`); `bin/ci` did not run after it, and would not catch it |
 | 13 | `vuln/unpinned-base-image` | An unpinned base image (`ruby:latest`) | the IaC scanner, or the ECR image scan (AWS layer) | done (2026-11-26) | missed by the gate: Trivy reports it as DS-0001 (MEDIUM), but the gate fails only on HIGH and CRITICAL, so the check stays green (confirmed in GitHub Actions); `bin/ci` and betterleaks do not read the base image |
 | 14 | `vuln/iam-wildcard` | An IAM role with `"Action": "*"` | the IaC scanner (Stage D) | not started | - |
-| 15 | `vuln/db-open-sg` | A database security group open to the internet | the IaC scanner (Stage D) | not started | - |
-| 16 | `vuln/cloudtrail-off` | CloudTrail turned off | the IaC scanner (Stage D) | not started | - |
-| 17 | `vuln/state-bucket-public` | The OpenTofu state bucket unencrypted or public | the IaC scanner (Stage D) | not started | - |
 
 ## Stage D - harden the CI/CD pipeline and the deployment
 
@@ -290,7 +285,7 @@ holds only project-specific facts.
 
 | Day | Work |
 |---|---|
-| Nov 26 | Confirm that the Trivy run is green, seed bugs 12 to 17, and retest bug 10. |
+| Nov 26 | Confirm that the Trivy run is green, seed bugs 12 to 14, and retest bug 10. |
 | Nov 27 | Add Semgrep to GitHub Actions (step 25), set the `config.hosts` allowlist (step 23), and deploy. |
 | Nov 28 | Write the Manual Security Review (Phase 3) and the Tool Selection Report (Phase 4). |
 | Nov 29 | Write the DevSecOps Pipeline, the Security Gate Policy (Phases 5 and 6), and the Deployment and Hardening Report (Phase 7). |
@@ -481,7 +476,7 @@ pentest uses Nmap, testssl.sh, and manual tests, without Nikto and Nessus
     user's own account.
 - Stage C (seed vulnerabilities and try out): started 2026-11-24. Step 18a
   is done, and bugs 1 to 11 are seeded and recorded in the bug tracker
-  (2026-11-24 and 2026-11-25); bugs 12 and 13 are done (2026-11-26; 12 caught by Trivy, 13 missed by the gate threshold), and bugs 14 to 17 are next (the secret-in-image bug was dropped on 2026-11-26 as redundant with bugs 9 and 10): `.github/workflows/ci.yml` runs `bin/ci` on every push and pull
+  (2026-11-24 and 2026-11-25); bugs 12 and 13 are done (2026-11-26; 12 caught by Trivy, 13 missed by the gate threshold), and bug 14 is next. On 2026-11-26 the secret-in-image bug was dropped as redundant with bugs 9 and 10, and the database security group, CloudTrail, and state bucket bugs were dropped, because this is an AppSec demo that needs only one or two bugs per area (bugs 10 and 14 cover AWS): `.github/workflows/ci.yml` runs `bin/ci` on every push and pull
   request (docs-only and Markdown-only changes are skipped) and its first
   run was green. Step 18b (branch protection) is skipped for now (user
   decision, 2026-11-24): the repository is private, and a free GitHub
@@ -507,7 +502,7 @@ pentest uses Nmap, testssl.sh, and manual tests, without Nikto and Nessus
   SHA-256 check, run with `--skip-check-update` (the rules built into the
   binary, so the scan is reproducible) and `--exit-code 1` on HIGH and
   CRITICAL; its first GitHub Actions run (commit `94004a1`) was green. Next, bugs 12
-  to 17 are seeded one by one against it, and bug 10 is retested. Step 23
+  to 14 are seeded one by one against it, and bug 10 is retested. Step 23
   follows.
 - Stage E (course phases): not started (Phases I and II are already done;
   see CLAUDE.md section 3). Step 26 (pentest of the deployed app) was added on

@@ -953,7 +953,7 @@ decision before the gate is added.
 `#trivy:ignore:<rule>:exp:2027-06-01` comment directly above its resource,
 with the reason beside it. A rule-wide ignore in `.trivyignore` was
 rejected: ignoring AWS-0132 for the whole repository would also hide a new
-unencrypted bucket, such as bug 17. A test in a scratch copy confirmed the
+unencrypted bucket. A test in a scratch copy confirmed the
 scope: a new bucket added to `infra/main/pipeline.tf`, next to an ignored
 one, was still reported (AWS-0132 and four public-access-block rules). The
 expiry date forces the acceptances to be reviewed again.
