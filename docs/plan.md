@@ -200,7 +200,7 @@ never checked.
 | 11 | `vuln/vulnerable-gem` | An old vulnerable gem in `Gemfile.lock` | `bundler-audit` | done (2026-11-25) | caught by `bundler-audit` (CVE-2020-26298, Medium, in redcarpet 3.5.0); missed by Brakeman and the tests, because the code is unchanged |
 | 12 | `vuln/container-root` | The container runs as root | the IaC scanner (Stage D) | done (2026-11-26) | caught by Trivy in the GitHub Actions gate (DS-0002, HIGH: no non-root `USER` in the `Dockerfile`); `bin/ci` did not run after it, and would not catch it |
 | 13 | `vuln/unpinned-base-image` | An unpinned base image (`ruby:latest`) | the IaC scanner, or the ECR image scan (AWS layer) | done (2026-11-26) | missed by the gate: Trivy reports it as DS-0001 (MEDIUM), but the gate fails only on HIGH and CRITICAL, so the check stays green (confirmed in GitHub Actions); `bin/ci` and betterleaks do not read the base image |
-| 14 | `vuln/iam-wildcard` | An IAM role with `"Action": "*"` | the IaC scanner (Stage D) | not started | - |
+| 14 | `vuln/iam-wildcard` | An IAM role with `"Action": "*"` (the ECS execution role) | the IaC scanner (Stage D) | done (2026-11-26) | missed by everything (confirmed in GitHub Actions): Trivy 0.76.2 has no working IAM wildcard rule (AWS-0057 is deprecated and does not fire, even with `--include-deprecated-checks`); a Semgrep custom rule is planned in step 25 |
 
 ## Stage D - harden the CI/CD pipeline and the deployment
 
@@ -245,7 +245,9 @@ shows what each check adds.
        outbound HTTP call outside `PostImporter` (SSRF); string
        interpolation in `where`, `order`, or `find_by_sql` (SQL injection);
        `JWT.decode` without a fixed `algorithm:` or with verification off;
-       and `==` on a secret instead of a constant-time comparison.
+       `==` on a secret instead of a constant-time comparison; and, in the
+       OpenTofu code, an IAM statement with `actions = ["*"]` and
+       `resources = ["*"]` (bug 14, which Trivy misses).
     c. Try taint mode (from `params` to an HTTP call or SQL) and record
        what the free edition can and cannot follow.
     d. Give every custom rule its own test file and run `semgrep --test`.
@@ -476,7 +478,7 @@ pentest uses Nmap, testssl.sh, and manual tests, without Nikto and Nessus
     user's own account.
 - Stage C (seed vulnerabilities and try out): started 2026-11-24. Step 18a
   is done, and bugs 1 to 11 are seeded and recorded in the bug tracker
-  (2026-11-24 and 2026-11-25); bugs 12 and 13 are done (2026-11-26; 12 caught by Trivy, 13 missed by the gate threshold), and bug 14 is next. On 2026-11-26 the secret-in-image bug was dropped as redundant with bugs 9 and 10, and the database security group, CloudTrail, and state bucket bugs were dropped, because this is an AppSec demo that needs only one or two bugs per area (bugs 10 and 14 cover AWS): `.github/workflows/ci.yml` runs `bin/ci` on every push and pull
+  (2026-11-24 and 2026-11-25); bugs 12 and 13 are done (2026-11-26; 12 caught by Trivy, 13 missed by the gate threshold), and bug 14 is done (missed by Trivy); the bug 10 retest is next. On 2026-11-26 the secret-in-image bug was dropped as redundant with bugs 9 and 10, and the database security group, CloudTrail, and state bucket bugs were dropped, because this is an AppSec demo that needs only one or two bugs per area (bugs 10 and 14 cover AWS): `.github/workflows/ci.yml` runs `bin/ci` on every push and pull
   request (docs-only and Markdown-only changes are skipped) and its first
   run was green. Step 18b (branch protection) is skipped for now (user
   decision, 2026-11-24): the repository is private, and a free GitHub
