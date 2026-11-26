@@ -65,7 +65,11 @@ Docker container on Amazon ECS on Fargate, with Amazon RDS for PostgreSQL.
   it with `brew install trivy`, version 0.76.2). GitHub Actions runs the same
   scan on every push and fails on a HIGH or CRITICAL finding. Accepted
   findings carry an inline `#trivy:ignore:<rule>:exp:<date>` comment, with
-  the reason, directly above their resource.
+  the reason, directly above their resource. MEDIUM and LOW findings do not
+  block this demo; the full scan at every level is kept in
+  `evidence/trivy-baseline-full.txt`. In production, every finding at every
+  level must be fixed or accepted with a reason, and the gate should fail on
+  MEDIUM too.
 
 ## Deploy
 

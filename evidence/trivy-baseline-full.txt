@@ -1,0 +1,488 @@
+# Trivy full scan of baseline, every severity
+# Command: trivy config --skip-check-update .  (run on 'git archive HEAD', the committed files only, as CI sees them)
+# Trivy 0.76.2, commit 9e5cac0, 2026-11-26
+# The gate fails only on HIGH and CRITICAL; none are left, and the findings below do not block.
+
+
+Report Summary
+
+┌──────────────────────────────┬────────────┬───────────────────┐
+│            Target            │    Type    │ Misconfigurations │
+├──────────────────────────────┼────────────┼───────────────────┤
+│ Dockerfile                   │ dockerfile │         1         │
+├──────────────────────────────┼────────────┼───────────────────┤
+│ infra/bootstrap              │ terraform  │         0         │
+├──────────────────────────────┼────────────┼───────────────────┤
+│ infra/bootstrap/bootstrap.tf │ terraform  │         1         │
+├──────────────────────────────┼────────────┼───────────────────┤
+│ infra/main                   │ terraform  │         0         │
+├──────────────────────────────┼────────────┼───────────────────┤
+│ infra/main/alb.tf            │ terraform  │         0         │
+├──────────────────────────────┼────────────┼───────────────────┤
+│ infra/main/database.tf       │ terraform  │         3         │
+├──────────────────────────────┼────────────┼───────────────────┤
+│ infra/main/ecr.tf            │ terraform  │         1         │
+├──────────────────────────────┼────────────┼───────────────────┤
+│ infra/main/ecs.tf            │ terraform  │         2         │
+├──────────────────────────────┼────────────┼───────────────────┤
+│ infra/main/monitoring.tf     │ terraform  │         3         │
+├──────────────────────────────┼────────────┼───────────────────┤
+│ infra/main/network.tf        │ terraform  │         1         │
+├──────────────────────────────┼────────────┼───────────────────┤
+│ infra/main/pipeline.tf       │ terraform  │         3         │
+├──────────────────────────────┼────────────┼───────────────────┤
+│ infra/main/secrets.tf        │ terraform  │         3         │
+├──────────────────────────────┼────────────┼───────────────────┤
+│ infra/pipeline               │ terraform  │         0         │
+├──────────────────────────────┼────────────┼───────────────────┤
+│ infra/pipeline/pipeline.tf   │ terraform  │         3         │
+└──────────────────────────────┴────────────┴───────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+Dockerfile (dockerfile)
+=======================
+Tests: 27 (SUCCESSES: 26, FAILURES: 1)
+Failures: 1 (UNKNOWN: 0, LOW: 1, MEDIUM: 0, HIGH: 0, CRITICAL: 0)
+
+DS-0026 (LOW): Add HEALTHCHECK instruction in your Dockerfile
+════════════════════════════════════════
+You should add HEALTHCHECK instruction in your docker container images to perform the health check on running containers.
+
+See https://avd.aquasec.com/misconfig/ds-0026
+────────────────────────────────────────
+
+
+
+infra/bootstrap/bootstrap.tf (terraform)
+========================================
+Tests: 1 (SUCCESSES: 0, FAILURES: 1)
+Failures: 1 (UNKNOWN: 0, LOW: 1, MEDIUM: 0, HIGH: 0, CRITICAL: 0)
+
+AWS-0089 (LOW): Bucket has logging disabled
+════════════════════════════════════════
+Ensures S3 bucket logging is enabled for S3 buckets
+
+See https://avd.aquasec.com/misconfig/aws-0089
+────────────────────────────────────────
+ infra/bootstrap/bootstrap.tf:57-63
+────────────────────────────────────────
+  57 ┌ resource "aws_s3_bucket" "state" {
+  58 │   bucket = var.state_bucket_name
+  59 │ 
+  60 │   lifecycle {
+  61 │     prevent_destroy = true
+  62 │   }
+  63 └ }
+────────────────────────────────────────
+
+
+
+infra/main/database.tf (terraform)
+==================================
+Tests: 3 (SUCCESSES: 0, FAILURES: 3)
+Failures: 3 (UNKNOWN: 0, LOW: 1, MEDIUM: 2, HIGH: 0, CRITICAL: 0)
+
+AWS-0133 (LOW): Instance does not have performance insights enabled.
+════════════════════════════════════════
+Enabling Performance insights allows for greater depth in monitoring data.
+For example, information about active sessions could help diagose a compromise or assist in the investigation
+
+
+See https://avd.aquasec.com/misconfig/aws-0133
+────────────────────────────────────────
+ infra/main/database.tf:20-49
+────────────────────────────────────────
+  20 ┌ resource "aws_db_instance" "main" {
+  21 │   identifier     = "litepress"
+  22 │   engine         = "postgres"
+  23 │   engine_version = "17"
+  24 │   instance_class = "db.t4g.micro"
+  25 │ 
+  26 │   allocated_storage = 20
+  27 │   storage_type      = "gp3"
+  28 └   storage_encrypted = true
+  ..   
+────────────────────────────────────────
+
+
+AWS-0176 (MEDIUM): Instance does not have IAM Authentication enabled
+════════════════════════════════════════
+Ensure IAM Database Authentication is enabled for RDS database instances to manage database access
+
+See https://avd.aquasec.com/misconfig/aws-0176
+────────────────────────────────────────
+ infra/main/database.tf:20-49
+────────────────────────────────────────
+  20 ┌ resource "aws_db_instance" "main" {
+  21 │   identifier     = "litepress"
+  22 │   engine         = "postgres"
+  23 │   engine_version = "17"
+  24 │   instance_class = "db.t4g.micro"
+  25 │ 
+  26 │   allocated_storage = 20
+  27 │   storage_type      = "gp3"
+  28 └   storage_encrypted = true
+  ..   
+────────────────────────────────────────
+
+
+AWS-0177 (MEDIUM): Instance does not have Deletion Protection enabled
+════════════════════════════════════════
+Ensure deletion protection is enabled for RDS database instances.
+
+See https://avd.aquasec.com/misconfig/aws-0177
+────────────────────────────────────────
+ infra/main/database.tf:47
+   via infra/main/database.tf:20-49 (aws_db_instance.main)
+────────────────────────────────────────
+  20   resource "aws_db_instance" "main" {
+  ..   
+  47 [   deletion_protection = false
+  ..   
+  49   }
+────────────────────────────────────────
+
+
+
+infra/main/ecr.tf (terraform)
+=============================
+Tests: 1 (SUCCESSES: 0, FAILURES: 1)
+Failures: 1 (UNKNOWN: 0, LOW: 1, MEDIUM: 0, HIGH: 0, CRITICAL: 0)
+
+AWS-0033 (LOW): Repository is not encrypted using KMS.
+════════════════════════════════════════
+Images in the ECR repository are encrypted by default using AWS managed encryption keys. To increase control of the encryption and control the management of factors like key rotation, use a Customer Managed Key.
+
+
+See https://avd.aquasec.com/misconfig/aws-0033
+────────────────────────────────────────
+ infra/main/ecr.tf:4-19
+────────────────────────────────────────
+   4 ┌ resource "aws_ecr_repository" "app" {
+   5 │   name = "litepress"
+   6 │ 
+   7 │   # A tag, once pushed, always points at the same image; nobody can
+   8 │   # replace an image behind an existing tag.
+   9 │   image_tag_mutability = "IMMUTABLE"
+  10 │ 
+  11 │   # ECR scans every pushed image for known vulnerabilities in its
+  12 └   # operating-system packages.
+  ..   
+────────────────────────────────────────
+
+
+
+infra/main/ecs.tf (terraform)
+=============================
+Tests: 2 (SUCCESSES: 0, FAILURES: 2)
+Failures: 2 (UNKNOWN: 0, LOW: 2, MEDIUM: 0, HIGH: 0, CRITICAL: 0)
+
+AWS-0017 (LOW): Log group is not encrypted.
+════════════════════════════════════════
+CloudWatch log groups are encrypted by default, however, to get the full benefit of controlling key rotation and other KMS aspects a KMS CMK should be used.
+
+
+See https://avd.aquasec.com/misconfig/aws-0017
+────────────────────────────────────────
+ infra/main/ecs.tf:81-84
+────────────────────────────────────────
+  81 ┌ resource "aws_cloudwatch_log_group" "app" {
+  82 │   name              = "/ecs/litepress"
+  83 │   retention_in_days = 30
+  84 └ }
+────────────────────────────────────────
+
+
+AWS-0034 (LOW): Cluster does not have container insights enabled.
+════════════════════════════════════════
+Cloudwatch Container Insights provide more metrics and logs for container based applications and micro services.
+
+
+See https://avd.aquasec.com/misconfig/aws-0034
+────────────────────────────────────────
+ infra/main/ecs.tf:158-160
+────────────────────────────────────────
+ 158 ┌ resource "aws_ecs_cluster" "main" {
+ 159 │   name = "litepress"
+ 160 └ }
+────────────────────────────────────────
+
+
+
+infra/main/monitoring.tf (terraform)
+====================================
+Tests: 3 (SUCCESSES: 0, FAILURES: 3)
+Failures: 3 (UNKNOWN: 0, LOW: 2, MEDIUM: 1, HIGH: 0, CRITICAL: 0)
+
+AWS-0089 (LOW): Bucket has logging disabled
+════════════════════════════════════════
+Ensures S3 bucket logging is enabled for S3 buckets
+
+See https://avd.aquasec.com/misconfig/aws-0089
+────────────────────────────────────────
+ infra/main/monitoring.tf:163-168
+────────────────────────────────────────
+ 163 ┌ resource "aws_s3_bucket" "logs" {
+ 164 │   bucket = "litepress-logs-${data.aws_caller_identity.current.account_id}"
+ 165 │ 
+ 166 │   # Lets tofu destroy delete the bucket even when it holds logs.
+ 167 │   force_destroy = true
+ 168 └ }
+────────────────────────────────────────
+
+
+AWS-0090 (MEDIUM): Bucket does not have versioning enabled
+════════════════════════════════════════
+Versioning in Amazon S3 is a means of keeping multiple variants of an object in the same bucket.
+
+You can use the S3 Versioning feature to preserve, retrieve, and restore every version of every object stored in your buckets.
+
+With versioning you can recover more easily from both unintended user actions and application failures.
+
+When you enable versioning, also keep in mind the potential costs of storing noncurrent versions of objects. To help manage those costs, consider setting up an S3 Lifecycle configuration.
+
+
+See https://avd.aquasec.com/misconfig/aws-0090
+────────────────────────────────────────
+ infra/main/monitoring.tf:163-168
+────────────────────────────────────────
+ 163 ┌ resource "aws_s3_bucket" "logs" {
+ 164 │   bucket = "litepress-logs-${data.aws_caller_identity.current.account_id}"
+ 165 │ 
+ 166 │   # Lets tofu destroy delete the bucket even when it holds logs.
+ 167 │   force_destroy = true
+ 168 └ }
+────────────────────────────────────────
+
+
+AWS-0162 (LOW): Trail does not have CloudWatch logging configured
+════════════════════════════════════════
+Realtime log analysis is not available without enabling CloudWatch logging.
+
+CloudTrail is a web service that records AWS API calls made in a given account. The recorded information includes the identity of the API caller, the time of the API call, the source IP address of the API caller, the request parameters, and the response elements returned by the AWS service.
+
+CloudTrail uses Amazon S3 for log file storage and delivery, so log files are stored durably. In addition to capturing CloudTrail logs in a specified Amazon S3 bucket for long-term analysis, you can perform real-time analysis by configuring CloudTrail to send logs to CloudWatch Logs.
+
+For a trail that is enabled in all Regions in an account, CloudTrail sends log files from all those Regions to a CloudWatch Logs log group.
+
+
+See https://avd.aquasec.com/misconfig/aws-0162
+────────────────────────────────────────
+ infra/main/monitoring.tf:344-354
+────────────────────────────────────────
+ 344 ┌ resource "aws_cloudtrail" "main" {
+ 345 │   name                          = local.trail_name
+ 346 │   s3_bucket_name                = aws_s3_bucket.logs.id
+ 347 │   s3_key_prefix                 = "cloudtrail"
+ 348 │   is_multi_region_trail         = true
+ 349 │   include_global_service_events = true
+ 350 │   enable_log_file_validation    = true
+ 351 │   kms_key_id                    = aws_kms_key.cloudtrail.arn
+ 352 └ 
+ ...   
+────────────────────────────────────────
+
+
+
+infra/main/network.tf (terraform)
+=================================
+Tests: 1 (SUCCESSES: 0, FAILURES: 1)
+Failures: 1 (UNKNOWN: 0, LOW: 0, MEDIUM: 1, HIGH: 0, CRITICAL: 0)
+
+AWS-0178 (MEDIUM): VPC does not have VPC Flow Logs enabled.
+════════════════════════════════════════
+VPC Flow Logs provide visibility into network traffic that traverses the VPC and can be used to detect anomalous traffic or insight during security workflows.
+
+
+See https://avd.aquasec.com/misconfig/aws-0178
+────────────────────────────────────────
+ infra/main/network.tf:14-20
+────────────────────────────────────────
+  14 ┌ resource "aws_vpc" "main" {
+  15 │   cidr_block           = "10.0.0.0/16"
+  16 │   enable_dns_support   = true
+  17 │   enable_dns_hostnames = true
+  18 │ 
+  19 │   tags = { Name = "litepress" }
+  20 └ }
+────────────────────────────────────────
+
+
+
+infra/main/pipeline.tf (terraform)
+==================================
+Tests: 3 (SUCCESSES: 0, FAILURES: 3)
+Failures: 3 (UNKNOWN: 0, LOW: 2, MEDIUM: 1, HIGH: 0, CRITICAL: 0)
+
+AWS-0017 (LOW): Log group is not encrypted.
+════════════════════════════════════════
+CloudWatch log groups are encrypted by default, however, to get the full benefit of controlling key rotation and other KMS aspects a KMS CMK should be used.
+
+
+See https://avd.aquasec.com/misconfig/aws-0017
+────────────────────────────────────────
+ infra/main/pipeline.tf:84-87
+────────────────────────────────────────
+  84 ┌ resource "aws_cloudwatch_log_group" "build" {
+  85 │   name              = "/codebuild/litepress"
+  86 │   retention_in_days = 30
+  87 └ }
+────────────────────────────────────────
+
+
+AWS-0089 (LOW): Bucket has logging disabled
+════════════════════════════════════════
+Ensures S3 bucket logging is enabled for S3 buckets
+
+See https://avd.aquasec.com/misconfig/aws-0089
+────────────────────────────────────────
+ infra/main/pipeline.tf:43-46
+────────────────────────────────────────
+  43 ┌ resource "aws_s3_bucket" "pipeline" {
+  44 │   bucket        = "litepress-pipeline-${local.account_id}"
+  45 │   force_destroy = true
+  46 └ }
+────────────────────────────────────────
+
+
+AWS-0090 (MEDIUM): Bucket does not have versioning enabled
+════════════════════════════════════════
+Versioning in Amazon S3 is a means of keeping multiple variants of an object in the same bucket.
+
+You can use the S3 Versioning feature to preserve, retrieve, and restore every version of every object stored in your buckets.
+
+With versioning you can recover more easily from both unintended user actions and application failures.
+
+When you enable versioning, also keep in mind the potential costs of storing noncurrent versions of objects. To help manage those costs, consider setting up an S3 Lifecycle configuration.
+
+
+See https://avd.aquasec.com/misconfig/aws-0090
+────────────────────────────────────────
+ infra/main/pipeline.tf:43-46
+────────────────────────────────────────
+  43 ┌ resource "aws_s3_bucket" "pipeline" {
+  44 │   bucket        = "litepress-pipeline-${local.account_id}"
+  45 │   force_destroy = true
+  46 └ }
+────────────────────────────────────────
+
+
+
+infra/main/secrets.tf (terraform)
+=================================
+Tests: 3 (SUCCESSES: 0, FAILURES: 3)
+Failures: 3 (UNKNOWN: 0, LOW: 3, MEDIUM: 0, HIGH: 0, CRITICAL: 0)
+
+AWS-0098 (LOW): Secret explicitly uses the default key.
+════════════════════════════════════════
+Secrets Manager encrypts secrets by default using a default key created by AWS. To ensure control and granularity of secret encryption, CMK's should be used explicitly.
+
+
+See https://avd.aquasec.com/misconfig/aws-0098
+────────────────────────────────────────
+ infra/main/secrets.tf:61-65
+────────────────────────────────────────
+  61 ┌ resource "aws_secretsmanager_secret" "cognito" {
+  62 │   name                    = "litepress/cognito"
+  63 │   description             = "Cognito settings for the Litepress app"
+  64 │   recovery_window_in_days = 0
+  65 └ }
+────────────────────────────────────────
+
+
+AWS-0098 (LOW): Secret explicitly uses the default key.
+════════════════════════════════════════
+Secrets Manager encrypts secrets by default using a default key created by AWS. To ensure control and granularity of secret encryption, CMK's should be used explicitly.
+
+
+See https://avd.aquasec.com/misconfig/aws-0098
+────────────────────────────────────────
+ infra/main/secrets.tf:43-47
+────────────────────────────────────────
+  43 ┌ resource "aws_secretsmanager_secret" "jwt_private_key" {
+  44 │   name                    = "litepress/jwt-private-key"
+  45 │   description             = "RSA key that signs the Litepress API tokens"
+  46 │   recovery_window_in_days = 0
+  47 └ }
+────────────────────────────────────────
+
+
+AWS-0098 (LOW): Secret explicitly uses the default key.
+════════════════════════════════════════
+Secrets Manager encrypts secrets by default using a default key created by AWS. To ensure control and granularity of secret encryption, CMK's should be used explicitly.
+
+
+See https://avd.aquasec.com/misconfig/aws-0098
+────────────────────────────────────────
+ infra/main/secrets.tf:23-27
+────────────────────────────────────────
+  23 ┌ resource "aws_secretsmanager_secret" "secret_key_base" {
+  24 │   name                    = "litepress/secret-key-base"
+  25 │   description             = "Rails secret_key_base for the Litepress app"
+  26 │   recovery_window_in_days = 0
+  27 └ }
+────────────────────────────────────────
+
+
+
+infra/pipeline/pipeline.tf (terraform)
+======================================
+Tests: 3 (SUCCESSES: 0, FAILURES: 3)
+Failures: 3 (UNKNOWN: 0, LOW: 2, MEDIUM: 1, HIGH: 0, CRITICAL: 0)
+
+AWS-0017 (LOW): Log group is not encrypted.
+════════════════════════════════════════
+CloudWatch log groups are encrypted by default, however, to get the full benefit of controlling key rotation and other KMS aspects a KMS CMK should be used.
+
+
+See https://avd.aquasec.com/misconfig/aws-0017
+────────────────────────────────────────
+ infra/pipeline/pipeline.tf:112-115
+────────────────────────────────────────
+ 112 ┌ resource "aws_cloudwatch_log_group" "builds" {
+ 113 │   name              = "/codebuild/litepress-infra"
+ 114 │   retention_in_days = 30
+ 115 └ }
+────────────────────────────────────────
+
+
+AWS-0089 (LOW): Bucket has logging disabled
+════════════════════════════════════════
+Ensures S3 bucket logging is enabled for S3 buckets
+
+See https://avd.aquasec.com/misconfig/aws-0089
+────────────────────────────────────────
+ infra/pipeline/pipeline.tf:75-78
+────────────────────────────────────────
+  75 ┌ resource "aws_s3_bucket" "artifacts" {
+  76 │   bucket        = "litepress-infra-pipeline-${local.account_id}"
+  77 │   force_destroy = true
+  78 └ }
+────────────────────────────────────────
+
+
+AWS-0090 (MEDIUM): Bucket does not have versioning enabled
+════════════════════════════════════════
+Versioning in Amazon S3 is a means of keeping multiple variants of an object in the same bucket.
+
+You can use the S3 Versioning feature to preserve, retrieve, and restore every version of every object stored in your buckets.
+
+With versioning you can recover more easily from both unintended user actions and application failures.
+
+When you enable versioning, also keep in mind the potential costs of storing noncurrent versions of objects. To help manage those costs, consider setting up an S3 Lifecycle configuration.
+
+
+See https://avd.aquasec.com/misconfig/aws-0090
+────────────────────────────────────────
+ infra/pipeline/pipeline.tf:75-78
+────────────────────────────────────────
+  75 ┌ resource "aws_s3_bucket" "artifacts" {
+  76 │   bucket        = "litepress-infra-pipeline-${local.account_id}"
+  77 │   force_destroy = true
+  78 └ }
+────────────────────────────────────────
+
+

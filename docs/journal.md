@@ -961,3 +961,21 @@ expiry date forces the acceptances to be reviewed again.
 **Result.** `trivy config --severity HIGH,CRITICAL --exit-code 1 .` passes on
 `baseline`. The two new keys still need a deploy to confirm that alarm
 emails arrive and that CloudTrail delivers without errors.
+
+## Entry #25 - 26 Nov, 2026 - The Trivy gate stays at HIGH and CRITICAL
+
+**Problem.** Bug 13 (`ruby:latest` as the base image) was seen by Trivy as
+DS-0001 (MEDIUM), but the gate fails only on HIGH and CRITICAL, so the check
+stayed green. Failing on every level would first need the 21 MEDIUM and LOW
+findings on `baseline` to be fixed or accepted.
+
+**Decision.** The gate stays at HIGH and CRITICAL for this demo project,
+because of the time left. The full scan of `baseline` at every level is kept
+in `evidence/trivy-baseline-full.txt` (6 MEDIUM, 15 LOW; made from
+`git archive HEAD`, so local state files are not scanned). Bug 13 is
+recorded as a miss caused by the threshold.
+
+**Why.** A threshold is a trade-off, and bug 13 shows its cost: the scanner
+saw the bug, and the gate let it through. In production, every finding at
+every level must be fixed or accepted with a reason, and the gate should
+fail on MEDIUM too, or at least on rules such as DS-0001.
