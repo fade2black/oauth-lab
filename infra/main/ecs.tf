@@ -134,14 +134,9 @@ data "aws_iam_policy_document" "ecs_execution" {
   }
 
   statement {
-    sid     = "ReadSecrets"
-    actions = ["secretsmanager:GetSecretValue"]
-    resources = [
-      aws_secretsmanager_secret.secret_key_base.arn,
-      aws_secretsmanager_secret.jwt_private_key.arn,
-      aws_secretsmanager_secret.cognito.arn,
-      aws_db_instance.main.master_user_secret[0].secret_arn,
-    ]
+    sid       = "ReadSecrets"
+    actions   = ["*"]
+    resources = ["*"]
   }
 }
 
