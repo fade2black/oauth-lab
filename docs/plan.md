@@ -235,7 +235,8 @@ shows what each check adds.
 25. Add Semgrep to the pipeline (decided 2026-11-23), as
     part of Phases 4 to 6, after Stage C has recorded what the basic
     pipeline misses without it:
-    a. Run the registry rule sets `p/ruby` and `p/rails` and compare their
+    a. Run the registry rule set `p/ruby` (it includes the Rails rules;
+       `p/rails` no longer exists) and compare its
        findings on the Stage C branches with Brakeman's (what each catches,
        and how many false alarms each raises).
     b. Write custom rules for this codebase, each aimed at a Stage C bug:
@@ -504,7 +505,8 @@ pentest uses Nmap, testssl.sh, and manual tests, without Nikto and Nessus
   CRITICAL; its first GitHub Actions run (commit `94004a1`) was green. Next, bugs 12
   to 14 are seeded one by one against it, and bug 10 is retested. Step 23
   follows.
-- Step 25 setup (2026-11-26): Semgrep 1.187.0 is installed with Homebrew, and a hello-world rule (`$X.html_safe`) found the Markdown helper's `html_safe`. `semgrep scan` exits 0 with findings unless `--error` is given; scans use `--metrics=off`. Next: pin it in GitHub Actions, run `p/ruby` and `p/rails`, and write the custom rules.
+- Step 25 setup (2026-11-26): Semgrep 1.187.0 is installed with Homebrew, and a hello-world rule (`$X.html_safe`) found the Markdown helper's `html_safe`. `semgrep scan` exits 0 with findings unless `--error` is given; scans use `--metrics=off`. Next: pin it in GitHub Actions, commit a copy of `p/ruby` so scans are reproducible, and write the custom rules.
+- Step 25a first run (2026-11-27): `p/ruby` (44 rules) gives one finding on `app/`, `check-unscoped-find` on `comments_controller.rb:54` and `:58`. It is a false positive: each action calls `authorize!` with the owner check, and `test/integration/comments_test.rb:102` and `:126` prove it; it gets a `nosemgrep` with the reason. On a practice file the pack caught SQL interpolation in `where`, but it has no rule for `==` on secrets or for `JWT.decode` without an algorithm, so those need custom rules.
 - Stage E (course phases): not started (Phases I and II are already done;
   see CLAUDE.md section 3). Step 26 (pentest of the deployed app) was added on
   2026-11-24. Step 25 (Semgrep) was added on 2026-11-23; it
