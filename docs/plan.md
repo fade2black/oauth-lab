@@ -282,7 +282,7 @@ is already hosted in Amazon Route 53. The app is served at
 `litepress.bayram.link`; `auth.bayram.link` may serve as a custom domain for
 the Cognito login page (its certificate must be issued in `us-east-1`).
 
-## Schedule (decided 2026-11-26)
+## Schedule (decided 2026-11-26, revised 2026-11-30)
 
 The project must be finished by 2026-12-03. Each document stays short and
 holds only project-specific facts.
@@ -290,19 +290,19 @@ holds only project-specific facts.
 | Day | Work |
 |---|---|
 | Nov 26 | Confirm that the Trivy run is green, seed bugs 12 to 14, and retest bug 10. |
-| Nov 27 | Add Semgrep to GitHub Actions (step 25), set the `config.hosts` allowlist (step 23), and deploy. |
-| Nov 28 | Write the Manual Security Review (Phase 3) and the Tool Selection Report (Phase 4). |
-| Nov 29 | Write the DevSecOps Pipeline, the Security Gate Policy (Phases 5 and 6), and the Deployment and Hardening Report (Phase 7). |
-| Nov 30 | Re-run the bug branches through the full gate, run the light pentest (step 26), and write the Validation Report (Phase 8). |
-| Dec 1 | Write the Findings Management Process, the Developer Guidance Package, and the OWASP/CWE Mapping (Phases 9 to 11). |
-| Dec 2 | Write the Security Metrics Report (Phase 12), the AI Assessment Report, the Secure Development Policy, and the Executive Summary. |
-| Dec 3 | Keep the day as a buffer for the final review, the journal pass, and the decision to keep or tear down the deployment. |
-| Dec 4 to 6 | Hold three review sessions in which Claude quizzes the user on what was built, the decisions made, and why. |
+| Nov 27 to 29 | Study Semgrep (tutorials, `p/ruby` on a practice file and on the app); the planned work moved to the days below. |
+| Nov 30 | Add Semgrep to GitHub Actions (a committed copy of `p/ruby` and three custom rules with tests: `==` on secrets, `JWT.decode` without an algorithm, IAM wildcard), set the `config.hosts` allowlist (step 23), deploy, and verify the KMS keys. |
+| Dec 1 | Re-run the bug branches through the full gate (step 25f), and write Phases 3 to 7 briefly, reusing the journal and the READMEs. |
+| Dec 2 | Run the light pentest (testssl.sh and manual tests), and write the Validation Report (Phase 8) and Phases 9 to 11. |
+| Dec 3 | Write the Security Metrics Report (Phase 12), the AI Assessment Report, the Secure Development Policy, and the Executive Summary. |
+| Dec 4 to 6 | Keep the morning of Dec 4 as a buffer, then hold three review sessions in which Claude quizzes the user on what was built, the decisions made, and why. |
 
 Cuts made to fit the date: Semgrep taint mode (step 25c) is dropped;
 Semgrep runs only in GitHub Actions, not in CodeBuild (step 25e); the
-pentest uses Nmap, testssl.sh, and manual tests, without Nikto and Nessus
-(step 26a).
+pentest uses testssl.sh and manual tests, without Nmap, Nikto, and Nessus
+(step 26a); the custom Semgrep rules for `html_safe` and outbound HTTP are
+dropped, because tests already guard both (step 25b); each phase document
+is one or two pages.
 
 ## Status
 
