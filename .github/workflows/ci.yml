@@ -5,6 +5,8 @@ on:
     paths-ignore: ["docs/**", "**/*.md"]
   pull_request:
     paths-ignore: ["docs/**", "**/*.md"]
+  schedule:
+    - cron: "0 6 * * *"
 
 permissions:
   contents: read
