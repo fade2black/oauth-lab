@@ -70,6 +70,16 @@ Docker container on Amazon ECS on Fargate, with Amazon RDS for PostgreSQL.
   `evidence/trivy-baseline-full.txt`. In production, every finding at every
   level must be fixed or accepted with a reason, and the gate should fail on
   MEDIUM too.
+- `semgrep scan --config .semgrep/ --metrics=off --error .` scans the code
+  with the rules in `.semgrep/` (install it with `brew install semgrep`,
+  version 1.187.0). `.semgrep/p-ruby.yml` is a committed copy of the
+  registry pack `p/ruby`, updated only on purpose so results are
+  reproducible. Accepted findings carry a reason comment and then
+  `# nosemgrep: <rule id>` on the line above the code.
+
+GitHub Actions runs four separate jobs on every push: `checks` (`bin/ci`),
+`secrets` (betterleaks), `trivy`, and `semgrep`. Each scanner has its own
+job, so a red mark names the tool that failed.
 
 ## Deploy
 
