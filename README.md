@@ -79,7 +79,9 @@ Docker container on Amazon ECS on Fargate, with Amazon RDS for PostgreSQL.
 
 GitHub Actions runs four separate jobs on every push: `checks` (`bin/ci`),
 `secrets` (betterleaks), `trivy`, and `semgrep`. Each scanner has its own
-job, so a red mark names the tool that failed.
+job, so a red mark names the tool that failed. The same jobs also run every
+day at 06:00 UTC on `baseline`, the default branch, so a newly published
+advisory turns the run red without any push.
 
 ## Deploy
 
