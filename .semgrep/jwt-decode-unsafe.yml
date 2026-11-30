@@ -1,0 +1,19 @@
+rules:
+  - id: jwt-decode-unsafe
+    languages: [ruby]
+    severity: ERROR
+    message: >-
+      JWT.decode must keep verification on and name a fixed list of
+      algorithms without "none", for example algorithms: ["RS256"].
+      Otherwise anyone can forge a token (CWE-347).
+    pattern-either:
+      # Flag code that switches verification off.
+      - pattern: JWT.decode($T, $K, false, ...)
+      # Flag code that names no fixed algorithm.
+      - patterns:
+          - pattern: JWT.decode(...)
+          - pattern-not: 'JWT.decode(..., algorithms: $A, ...)'
+          - pattern-not: 'JWT.decode(..., algorithm: $A, ...)'
+      # Flag code that lets "none" through (a token without a signature).
+      - pattern: 'JWT.decode(..., algorithms: [..., "none", ...], ...)'
+      - pattern: 'JWT.decode(..., algorithm: "none", ...)'
