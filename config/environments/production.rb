@@ -59,14 +59,10 @@ Rails.application.configure do
   # Only use :id for inspections in production.
   config.active_record.attributes_for_inspect = [ :id ]
 
-  # Enable DNS rebinding protection and other `Host` header attacks.
-  # config.hosts = [
-  #   "example.com",     # Allow requests from example.com
-  #   /.*\.example\.com/ # Allow requests from subdomains like `www.example.com`
-  # ]
-  #
-  # Skip DNS rebinding protection for the default health check endpoint.
-  # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+  # Answer only to our own domain; any other Host header gets a 403 (DEPLOY-6).
+  config.hosts = [ "litepress.bayram.link" ]
+  # The load balancer's health check sends the container's IP address as Host.
+  config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 
   # Must match the callback and logout URLs registered in the Cognito app client exactly.
   config.x.cognito.redirect_uri = "https://litepress.bayram.link/auth/callback"
