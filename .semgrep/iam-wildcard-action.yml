@@ -1,0 +1,30 @@
+rules:
+  - id: iam-wildcard-action
+    languages: [hcl]
+    severity: ERROR
+    message: >-
+      An IAM statement allows a wildcard action ($ACTION). It grants every
+      matching permission, including ones added by AWS later (CWE-269).
+      List the exact actions the role needs.
+    patterns:
+      - pattern-inside: |
+          data "aws_iam_policy_document" $NAME {
+            ...
+          }
+      - pattern-inside: |
+          statement {
+            ...
+            actions = [..., $ACTION, ...]
+            ...
+          }
+      # A wildcard in a Deny statement takes permissions away, so it is safe.
+      - pattern-not-inside: |
+          statement {
+            ...
+            effect = "Deny"
+            ...
+          }
+      - metavariable-regex:
+          metavariable: $ACTION
+          regex: .*\*
+      - focus-metavariable: $ACTION
