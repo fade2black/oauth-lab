@@ -112,3 +112,8 @@ Each entry says what happened, what was decided, and why.
 - **What happened:** Bug 10 (a plain-text secret in the ECS task definition) stayed green with Trivy in the gate.
 - **Why:** The rule exists (AWS-0036), but one value known only after deploy inside `jsonencode` hides the whole container definition from Trivy.
 - **What we do:** Re-test bugs 5, 10, 13, and 14 after Semgrep, and write a custom rule only for what all tools still miss.
+
+### 30 Nov · Vulnerable websocket-driver
+- **What happened:** The first run of the split CI failed at `bundler-audit`: a Critical advisory (GHSA-pf93-24xc-xgxc, message corruption and denial of service) for `websocket-driver` 0.8.2, which Rails' Action Cable pulls in. The same check passed on the laptop.
+- **Decision:** Upgrade to 0.9.1, which also raises `websocket-extensions` to 0.3.0.
+- **Why:** The laptop used a 13-day-old copy of the advisory database, while CI downloads a fresh one on every run. A local pass proves little; the CI gate is the source of truth.
