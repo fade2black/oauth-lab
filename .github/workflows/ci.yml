@@ -81,5 +81,8 @@ jobs:
       - name: Get the code
         uses: actions/checkout@v5
 
+      - name: Test the custom rules
+        run: semgrep test .semgrep/
+
       - name: Scan the code with Semgrep
-        run: semgrep scan --config .semgrep/ --metrics=off --error .
+        run: semgrep scan --config .semgrep/ --metrics=off --error --exclude .semgrep .
