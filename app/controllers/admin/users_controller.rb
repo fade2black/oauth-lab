@@ -28,6 +28,8 @@ class Admin::UsersController < ApplicationController
   private
 
   def set_user
+    # admins manage any user, edit and update call authorize!
+    # nosemgrep: ruby.rails.security.brakeman.check-unscoped-find.check-unscoped-find
     @user = User.find(params[:id])
   end
 

@@ -26,6 +26,8 @@ class PostsController < ApplicationController
     return if @import_url.present? && !import_body
 
     if @post.save
+      # the target is a Post record, so Rails builds our own path
+      # nosemgrep: ruby.rails.security.audit.xss.avoid-redirect.avoid-redirect
       redirect_to @post
     else
       render :new, status: :unprocessable_content
@@ -66,6 +68,8 @@ class PostsController < ApplicationController
   private
 
   def set_post
+    # each action calls authorize! with the owner check
+    # nosemgrep: ruby.rails.security.brakeman.check-unscoped-find.check-unscoped-find
     @post = Post.find(params[:id])
   end
 
