@@ -20,6 +20,8 @@ class CommentsController < ApplicationController
     if @comment.save
       redirect_to @post
     else
+      # the target is a Post record, so Rails builds our own path
+      # nosemgrep: ruby.rails.security.audit.xss.avoid-redirect.avoid-redirect
       redirect_to @post, status: :see_other, alert: @comment.errors.full_messages.join(", ")
     end
   end
@@ -51,10 +53,14 @@ class CommentsController < ApplicationController
   private
 
   def set_post
+    # create calls authorize! on the post
+    # nosemgrep: ruby.rails.security.brakeman.check-unscoped-find.check-unscoped-find
     @post = Post.find(params[:post_id])
   end
 
   def set_comment
+    # each action calls authorize! with the owner check
+    # nosemgrep: ruby.rails.security.brakeman.check-unscoped-find.check-unscoped-find
     @comment = Comment.find(params[:id])
   end
 

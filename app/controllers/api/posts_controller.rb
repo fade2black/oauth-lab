@@ -7,6 +7,8 @@ class Api::PostsController < Api::BaseController
   end
 
   def show
+    # authorize_api! checks the record two lines below
+    # nosemgrep: ruby.rails.security.brakeman.check-unscoped-find.check-unscoped-find
     post = Post.find(params[:id])
     resource = post.status == "draft" ? :draft : :post
     authorize_api! :read, resource

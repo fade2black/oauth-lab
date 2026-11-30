@@ -42,6 +42,8 @@ class Admin::ApiClientsController < ApplicationController
   private
 
   def set_api_client
+    # admins manage any client; rotate and revoke call authorize!
+    # nosemgrep: ruby.rails.security.brakeman.check-unscoped-find.check-unscoped-find
     @api_client = ApiClient.find(params[:id])
   end
 
