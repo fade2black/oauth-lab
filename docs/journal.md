@@ -117,3 +117,18 @@ Each entry says what happened, what was decided, and why.
 - **What happened:** The first run of the split CI failed at `bundler-audit`: a Critical advisory (GHSA-pf93-24xc-xgxc, message corruption and denial of service) for `websocket-driver` 0.8.2, which Rails' Action Cable pulls in. The same check passed on the laptop.
 - **Decision:** Upgrade to 0.9.1, which also raises `websocket-extensions` to 0.3.0.
 - **Why:** The laptop used a 13-day-old copy of the advisory database, while CI downloads a fresh one on every run. A local pass proves little; the CI gate is the source of truth.
+
+### 30 Nov · One CI job per scanner, plus a daily run
+- **What happened:** betterleaks and Trivy ran as steps inside the Ruby test job, although neither needs Ruby or the database, and Semgrep needs Python, which that container lacks.
+- **Decision:** Four jobs (`checks`, `secrets`, `trivy`, `semgrep`), Semgrep's image pinned by version and digest, and a daily 06:00 UTC run on `baseline`, now the default branch.
+- **Why:** A red mark names the tool that failed, and a new advisory is found even when nobody pushes.
+
+### 30 Nov · Semgrep rules: a committed copy and our own rules
+- **What happened:** `p/ruby` changes whenever its maintainers update it, and it has no rule for `==` on secrets, unsafe `JWT.decode`, or IAM wildcards (Trivy's own IAM rule is deprecated).
+- **Decision:** Commit a copy of `p/ruby`; write three custom rules, each with a test file that `semgrep test` checks in CI; no exclusions inside the rules, only a `nosemgrep` with the reason on the accepted line.
+- **Why:** The same commit gives the same result; a false positive costs a minute, a missed bug a breach; and a rule test proves the rule still sees what it should.
+
+### 30 Nov · Host allowlist
+- **What happened:** Production accepted any `Host` header, and Rails builds redirect URLs from it.
+- **Decision:** `config.hosts` allows only `litepress.bayram.link`, with an exception for `/up`, the load balancer's health check.
+- **Why:** It closes the whole class of Host header injection for one line; without the `/up` exception every health check gets a 403 and the site goes down.
