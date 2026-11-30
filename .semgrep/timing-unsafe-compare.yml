@@ -1,0 +1,19 @@
+rules:
+  - id: timing-unsafe-compare
+    languages: [ruby]
+    severity: ERROR
+    message: >-
+      A secret is compared with an ordinary comparison, which stops at the
+      first wrong character, so response times leak the secret (CWE-208).
+      Use ActiveSupport::SecurityUtils.secure_compare instead.
+    patterns:
+      - pattern-either:
+          - pattern: $S == $X
+          - pattern: $X == $S
+          - pattern: $S != $X
+          - pattern: $X != $S
+          - pattern: $S.eql?($X)
+          - pattern: $X.eql?($S)
+      - metavariable-regex:
+          metavariable: $S
+          regex: (?i).*(secret|digest|token|nonce|state|password|signature|api_key)

@@ -25,6 +25,8 @@ module Cognito
 
           # token_use: Cognito also issues access tokens signed with the same
           # keys; only an ID token may log a user in.
+          # token_use is a public label ("id" or "access"), not a secret
+          # nosemgrep: timing-unsafe-compare
           raise Invalid, "not an ID token" unless claims["token_use"] == "id"
 
           claims
