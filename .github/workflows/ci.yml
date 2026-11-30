@@ -21,43 +21,63 @@ jobs:
           POSTGRES_USER: oauth_lab
           POSTGRES_PASSWORD: oauth_lab_dev_password
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
-    
+
     env:
       DATABASE_HOST: postgres
 
-    
     steps:
       - name: Install system packages
         run: |
           apt-get update -qq
           apt-get install -y --no-install-recommends build-essential ca-certificates curl git libpq-dev libyaml-dev pkg-config
-          
+
       - name: Get the code
         uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      
-      - name: Install betterleaks
-        run: |
-          curl -sSfL -o /tmp/betterleaks.tar.gz https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_linux_x64.tar.gz
-          echo "c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e  /tmp/betterleaks.tar.gz" | sha256sum -c -
-          tar -xzf /tmp/betterleaks.tar.gz -C /usr/local/bin betterleaks
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-
-      - name: Scan for secrets
-        run: betterleaks git . --redact -v --log-opts=HEAD
-
-      - name: Install Trivy
-        run: |
-          curl -sSfL -o /tmp/trivy.tar.gz https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.tar.gz
-          echo "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf  /tmp/trivy.tar.gz" | sha256sum -c -
-          tar -xzf /tmp/trivy.tar.gz -C /usr/local/bin trivy
-
-      - name: Scan infrastructure code
-        run: trivy config --skip-check-update --severity HIGH,CRITICAL --exit-code 1 .
 
       - name: Install gems
         run: bundle install
 
       - name: Run all checks
         run: bin/ci
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Install betterleaks
+        run: |
+          curl -sSfL -o /tmp/betterleaks.tar.gz https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_linux_x64.tar.gz
+          echo "c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e  /tmp/betterleaks.tar.gz" | sha256sum -c -
+          sudo tar -xzf /tmp/betterleaks.tar.gz -C /usr/local/bin betterleaks
+
+      - name: Scan for secrets
+        run: betterleaks git . --redact -v --log-opts=HEAD
+
+  trivy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v5
+
+      - name: Install Trivy
+        run: |
+          curl -sSfL -o /tmp/trivy.tar.gz https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.tar.gz
+          echo "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf  /tmp/trivy.tar.gz" | sha256sum -c -
+          sudo tar -xzf /tmp/trivy.tar.gz -C /usr/local/bin trivy
+
+      - name: Scan infrastructure code
+        run: trivy config --skip-check-update --severity HIGH,CRITICAL --exit-code 1 .
+
+  semgrep:
+    runs-on: ubuntu-latest
+    container: semgrep/semgrep:1.187.0@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v5
+
+      - name: Scan the code with Semgrep
+        run: semgrep scan --config .semgrep/ --metrics=off --error .
