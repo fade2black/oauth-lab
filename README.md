@@ -100,5 +100,6 @@ everything, and what it costs.
 - `docs/security-requirements.md` lists the security requirements and the
   permission matrix.
 - `docs/manual-review.md` is the manual security review and its findings.
+- `docs/tool-selection.md` explains which tool covers which risk, and why.
 - `docs/validation-report.md` shows which tool catches which seeded bug.
 - `docs/journal.md` is the engineering journal of decisions and findings.
