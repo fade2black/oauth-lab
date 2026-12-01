@@ -99,4 +99,5 @@ everything, and what it costs.
 - `docs/threat-model.md` describes the threats and attack scenarios.
 - `docs/security-requirements.md` lists the security requirements and the
   permission matrix.
+- `docs/validation-report.md` shows which tool catches which seeded bug.
 - `docs/journal.md` is the engineering journal of decisions and findings.

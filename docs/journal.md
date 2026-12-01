@@ -137,3 +137,8 @@ Each entry says what happened, what was decided, and why.
 - **What happened:** Scanning all 14 bug branches with Semgrep, Trivy, and betterleaks: the custom rules catch bugs 4, 5, and 14; `p/ruby` catches none (it misses the SQL injection, whose input comes through a local variable); bug 10, a plain-text `SECRET_KEY_BASE` in the task definition, was still missed by everything.
 - **Decision:** Add a Semgrep rule that flags a secret-like name with a plain value (ECS `environment`, CodeBuild variables) or a `valueFrom` that is not an ARN, instead of a betterleaks regex.
 - **Why:** It checks the block, not the value, so it also catches a secret set from a variable, and it keeps all custom rules in one folder with one test convention.
+
+### 01 Dec · A bug for the generic Semgrep pack
+- **What happened:** `p/ruby` caught none of bugs 1 to 14. On copies of `baseline`, `force_ssl = false` and MD5 were caught only by `p/ruby`, `VERIFY_NONE` by it and Brakeman, and a CSRF opt-out by nothing.
+- **Decision:** Seed bug 16, `force_ssl = false`; leave CSRF opt-outs to code review.
+- **Why:** It shows what the pack adds that no other tool does; CSRF protection is on by default in Rails and the app never turns it off.
