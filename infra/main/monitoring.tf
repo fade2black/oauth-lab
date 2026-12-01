@@ -93,6 +93,8 @@ resource "aws_cloudwatch_log_metric_filter" "security" {
   log_group_name = aws_cloudwatch_log_group.app.name
   pattern        = each.value.pattern
 
+  # a metric name from the log_alarms map, not a secret
+  # nosemgrep: plaintext-secret-env
   metric_transformation {
     name          = each.key
     namespace     = "Litepress"
