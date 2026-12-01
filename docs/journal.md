@@ -132,3 +132,8 @@ Each entry says what happened, what was decided, and why.
 - **What happened:** Production accepted any `Host` header, and Rails builds redirect URLs from it.
 - **Decision:** `config.hosts` allows only `litepress.bayram.link`, with an exception for `/up`, the load balancer's health check.
 - **Why:** It closes the whole class of Host header injection for one line; without the `/up` exception every health check gets a 403 and the site goes down.
+
+### 01 Dec · Re-run of the bug branches and a fourth rule
+- **What happened:** Scanning all 14 bug branches with Semgrep, Trivy, and betterleaks: the custom rules catch bugs 4, 5, and 14; `p/ruby` catches none (it misses the SQL injection, whose input comes through a local variable); bug 10, a plain-text `SECRET_KEY_BASE` in the task definition, was still missed by everything.
+- **Decision:** Add a Semgrep rule that flags a secret-like name with a plain value (ECS `environment`, CodeBuild variables) or a `valueFrom` that is not an ARN, instead of a betterleaks regex.
+- **Why:** It checks the block, not the value, so it also catches a secret set from a variable, and it keeps all custom rules in one folder with one test convention.
