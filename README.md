@@ -84,7 +84,7 @@ GitHub Actions runs four separate jobs on every push: `checks` (`bin/ci`),
 `secrets` (betterleaks), `trivy`, and `semgrep`. Each scanner has its own
 job, so a red mark names the tool that failed. The same jobs also run every
 day at 06:00 UTC on `baseline`, the default branch, so a newly published
-advisory turns the run red without any push.
+advisory turns the run red without any push. Dependabot (`.github/dependabot.yml`) opens a pull request each week for newer gems, GitHub Actions, and the Ruby base image.
 
 ## Deploy
 

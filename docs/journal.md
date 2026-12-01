@@ -142,3 +142,8 @@ Each entry says what happened, what was decided, and why.
 - **What happened:** `p/ruby` caught none of bugs 1 to 14. On copies of `baseline`, `force_ssl = false` and MD5 were caught only by `p/ruby`, `VERIFY_NONE` by it and Brakeman, and a CSRF opt-out by nothing.
 - **Decision:** Seed bug 16, `force_ssl = false`; leave CSRF opt-outs to code review.
 - **Why:** It shows what the pack adds that no other tool does; CSRF protection is on by default in Rails and the app never turns it off.
+
+### 01 Dec · Documents that promised more than the code
+- **What happened:** Checking the documents against the code found Dependabot promised (DEP-3) but never configured, and Cognito MFA described as enforced while `cognito.tf:40` makes it optional.
+- **Decision:** Add `.github/dependabot.yml` (gems, actions, base image, weekly); keep MFA optional in the demo and state that production must require it.
+- **Why:** A control that exists only on paper gives false confidence, and no scanner compares documents with code.
