@@ -103,5 +103,6 @@ everything, and what it costs.
 - `docs/tool-selection.md` explains which tool covers which risk, and why.
 - `docs/pipeline.md` describes the CI checks and the two AWS pipelines.
 - `docs/gate-policy.md` says what blocks a change and how a finding is accepted.
+- `docs/hardening.md` describes the deployment and how it is hardened.
 - `docs/validation-report.md` shows which tool catches which seeded bug.
 - `docs/journal.md` is the engineering journal of decisions and findings.
