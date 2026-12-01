@@ -295,7 +295,7 @@ holds only project-specific facts.
 | Dec 1 | Re-run the bug branches through the full gate (step 25f), record which tool catches each bug in a coverage table (bugs as rows; Brakeman, bundler-audit, the tests, betterleaks, Trivy, `p/ruby`, and the custom Semgrep rules as columns) for the Validation Report, to show that no single tool is enough, and write Phases 3 to 7 briefly, reusing the journal and the READMEs. |
 | Dec 2 | Run the light pentest (testssl.sh and manual tests), and write the Validation Report (Phase 8) and Phases 9 to 11. |
 | Dec 3 | Write the Security Metrics Report (Phase 12), the AI Assessment Report, the Secure Development Policy, and the Executive Summary. |
-| Dec 4 to 6 | Keep the morning of Dec 4 as a buffer, then hold three review sessions in which Claude quizzes the user on what was built, the decisions made, and why. |
+| Dec 4 to 6 | Keep the morning of Dec 4 as a buffer, and in it prepare the live demo: one local branch with one bug per tool (bugs 1, 5, 7, 9, 12, and 13 as the honest miss), and a one-page demo sheet giving, for each bug, the file and line to open, the one command that catches it with its expected output, and the bug, its consequence, and its prevention in one line each. Then hold three review sessions, in which the user rehearses the demo and Claude quizzes the user on what was built, the decisions made, and why. |
 
 Cuts made to fit the date: Semgrep taint mode (step 25c) is dropped;
 Semgrep runs only in GitHub Actions, not in CodeBuild (step 25e); the
