@@ -16,7 +16,7 @@ class ApiTokenTest < ActiveSupport::TestCase
 
   test "rejects an RS256-to-HS256 confusion attack using the known public key" do
     payload = decode_payload(ApiToken::Issuer.issue(client_id: "demo-client"))
-    forged = JWT.encode(payload, ApiToken.signing_key.public_key.to_pem, "HS256")
+    forged = ForgedToken.hs256(payload, ApiToken.signing_key.public_key.to_pem)
 
     assert_raises(ApiToken::Verifier::Invalid) { ApiToken::Verifier.verify(forged) }
   end
