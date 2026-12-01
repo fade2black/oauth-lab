@@ -1,0 +1,19 @@
+version: 2
+updates:
+  # Gems in Gemfile.lock
+  - package-ecosystem: bundler
+    directory: /
+    schedule:
+      interval: weekly
+
+  # The pinned actions in .github/workflows/
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  # The Ruby base image in the Dockerfile
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
