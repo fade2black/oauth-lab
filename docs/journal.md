@@ -147,3 +147,8 @@ Each entry says what happened, what was decided, and why.
 - **What happened:** Checking the documents against the code found Dependabot promised (DEP-3) but never configured, and Cognito MFA described as enforced while `cognito.tf:40` makes it optional.
 - **Decision:** Add `.github/dependabot.yml` (gems, actions, base image, weekly); keep MFA optional in the demo and state that production must require it.
 - **Why:** A control that exists only on paper gives false confidence, and no scanner compares documents with code.
+
+### 01 Dec · First Dependabot round
+- **What happened:** Dependabot opened five pull requests. jwt 3.3.2 broke two attack tests: the gem now refuses to sign an HS256 token with a public key, so the tests could no longer build the forged token. Puma 8.1.3 fixed five advisories, one of them log injection, which the daily `bundler-audit` run had not reported.
+- **Decision:** Build the forged tokens by hand in the tests (`test/support/forged_token.rb`), check that they are real HS256 tokens, then rebase and merge; merge Puma at once.
+- **Why:** An attacker never uses our gem, so the tests must not depend on it; and an update is merged only when all four jobs are green on it.
