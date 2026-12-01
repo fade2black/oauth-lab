@@ -2,6 +2,7 @@ ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
 require "webmock/minitest" # blocks all real HTTP requests in tests
+require_relative "support/forged_token"
 require_relative "support/fake_cognito"
 
 # Tests never read the real, encrypted credentials: they run with these fake

@@ -48,6 +48,9 @@ module FakeCognito
       nonce: nonce, iat: now, auth_time: now, exp: now + 3600
     }.merge(overrides).compact
 
+    # jwt 3.3.2 refuses to sign HS256 with a public key, so I built the attack token by hand
+    return ForgedToken.hs256(claims, key, { kid: KID }) if algorithm == "HS256"
+
     JWT.encode(claims, key, algorithm, { kid: KID })
   end
 
