@@ -157,3 +157,8 @@ Each entry says what happened, what was decided, and why.
 - **What happened:** Commenting out the only line of `config/bundler-audit.yml` left a file with no YAML document; bundler-audit 0.9.3 refuses such a file, so the deploy pipeline failed before checking any gem. GitHub Actions skips docs-only commits, so nothing ran in between.
 - **Decision:** Write `ignore: []`.
 - **Why:** The file must be valid YAML with nothing ignored, matching the gate policy.
+
+### 02 Dec · TLS check from outside
+- **What happened:** testssl.sh gave grade A+ but found CBC ciphers in TLS 1.2 (LUCKY13) and no DNS CAA record; three more notes (no OCSP stapling, no post-quantum key exchange, SHA-1 signatures) come from what the AWS load balancer supports.
+- **Decision:** Switch to the restricted policy `ELBSecurityPolicy-TLS13-1-2-Res-2021-06` and add a CAA record for `amazon.com`; accept the other three.
+- **Why:** Both fixes are one change each and cost only Internet Explorer 11 on old Windows.

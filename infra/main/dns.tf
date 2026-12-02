@@ -46,3 +46,12 @@ resource "aws_acm_certificate_validation" "app" {
   certificate_arn         = aws_acm_certificate.app.arn
   validation_record_fqdns = [for record in aws_route53_record.cert_validation : record.fqdn]
 }
+
+# CAA: only Amazon may issue certificates for the app's domain.
+resource "aws_route53_record" "caa" {
+  zone_id = data.aws_route53_zone.main.zone_id
+  name    = local.app_domain
+  type    = "CAA"
+  ttl     = 300
+  records = ["0 issue \"amazon.com\""]
+}

@@ -173,8 +173,8 @@ push a commit that changes `main/`.
 | `main.tf` | No resources. It sets the state location, the state encryption, and the AWS provider. |
 | `cognito.tf` | The Cognito user pool where people sign up and log in, the app client Litepress uses for OpenID Connect login, and the hosted login page. |
 | `network.tf` | A VPC with two public subnets (load balancer and app containers) and two private subnets (database only) in two availability zones. There is no NAT gateway. |
-| `dns.tf` | The TLS certificate for `litepress.bayram.link` in AWS Certificate Manager, validated through the Route 53 zone. |
-| `alb.tf` | The load balancer: HTTP redirects to HTTPS, TLS 1.2 and 1.3 only, access logs, and the DNS record that points the domain at it. |
+| `dns.tf` | The TLS certificate for `litepress.bayram.link` in AWS Certificate Manager, validated through the Route 53 zone, and a CAA record that lets only Amazon issue certificates for the domain. |
+| `alb.tf` | The load balancer: HTTP redirects to HTTPS, TLS 1.2 and 1.3 only with AEAD ciphers (no CBC), access logs, and the DNS record that points the domain at it. |
 | `ecr.tf` | The image registry, with fixed tags and a vulnerability scan of every pushed image. |
 | `database.tf` | RDS PostgreSQL 17 in the private subnets, encrypted, with daily backups. AWS generates the master password and keeps it in Secrets Manager. |
 | `secrets.tf` | Three Secrets Manager entries: Rails' `secret_key_base` and the JWT signing key, which OpenTofu generates without ever writing them to the state, and `litepress/cognito`, which holds the four Cognito settings (issuer, client id, client secret, login domain) as JSON. |

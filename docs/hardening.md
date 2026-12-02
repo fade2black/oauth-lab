@@ -15,7 +15,7 @@ Internet ──443──► Load balancer (TLS 1.2/1.3) ──app port──► 
 
 | Layer | Setting | Where |
 |---|---|---|
-| TLS | HTTP is redirected to HTTPS; the load balancer accepts only TLS 1.2 and 1.3; invalid header fields are dropped. | `infra/main/alb.tf:83`, `:96`, `:46` |
+| TLS | HTTP is redirected to HTTPS; the load balancer accepts only TLS 1.2 and 1.3 with AEAD ciphers (no CBC); invalid header fields are dropped; a CAA record lets only Amazon issue certificates for the domain. | `infra/main/alb.tf:83`, `:96`, `:46`, `infra/main/dns.tf:51` |
 | Network | The containers accept traffic only from the load balancer, the database only from the containers. | `infra/main/ecs.tf:32`, `:51` |
 | Database | Not publicly accessible, storage encrypted, the master password generated and kept by RDS in Secrets Manager, 7 days of backups. | `infra/main/database.tf:37`, `:28`, `:33`, `:42` |
 | Container | Runs as an unprivileged user, not root; the base image is pinned to Ruby 3.4.13. | `Dockerfile:52` |
