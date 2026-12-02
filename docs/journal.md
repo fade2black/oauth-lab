@@ -152,3 +152,8 @@ Each entry says what happened, what was decided, and why.
 - **What happened:** Dependabot opened five pull requests. jwt 3.3.2 broke two attack tests: the gem now refuses to sign an HS256 token with a public key, so the tests could no longer build the forged token. Puma 8.1.3 fixed five advisories, one of them log injection, which the daily `bundler-audit` run had not reported.
 - **Decision:** Build the forged tokens by hand in the tests (`test/support/forged_token.rb`), check that they are real HS256 tokens, then rebase and merge; merge Puma at once.
 - **Why:** An attacker never uses our gem, so the tests must not depend on it; and an update is merged only when all four jobs are green on it.
+
+### 02 Dec · A broken config silenced the gem audit
+- **What happened:** Commenting out the only line of `config/bundler-audit.yml` left a file with no YAML document; bundler-audit 0.9.3 refuses such a file, so the deploy pipeline failed before checking any gem. GitHub Actions skips docs-only commits, so nothing ran in between.
+- **Decision:** Write `ignore: []`.
+- **Why:** The file must be valid YAML with nothing ignored, matching the gate policy.
