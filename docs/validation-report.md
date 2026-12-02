@@ -51,6 +51,57 @@ come from a re-run of every branch on 2026-12-01 with the current rules.
 - **Bug 13 is a deliberate miss.** Trivy reports it as DS-0001, but the gate
   fails only on HIGH and CRITICAL, and this finding is MEDIUM.
 
+## Testing the deployed app
+
+On 2026-12-02 the deployed app at `https://litepress.bayram.link` was
+tested from outside, as an attacker would see it. The tests stayed within
+AWS's penetration-testing policy: only our own resources, never the Cognito
+login page, and no flooding.
+
+### TLS check
+
+testssl.sh 3.2.5 was run against both load balancer addresses, one per
+availability zone, with `testssl.sh --quiet --htmlfile <file>
+litepress.bayram.link`. Both addresses gave the same result, grade A+ (93):
+only TLS 1.2 and 1.3 are offered, every cipher has forward secrecy, and no
+known TLS attack applies. The run found five items.
+
+| # | Finding | Severity | Cause | Status |
+|---|---|---|---|---|
+| TLS-1 | TLS 1.2 offers two CBC ciphers; testssl.sh marks LUCKY13 "potentially vulnerable". | Low | The AWS policy `ELBSecurityPolicy-TLS13-1-2-2021-06` keeps CBC for old clients. | Fixed: `infra/main/alb.tf:96` uses `ELBSecurityPolicy-TLS13-1-2-Res-2021-06`, and the rerun shows "Obsoleted CBC ciphers: not offered". |
+| TLS-2 | The domain has no DNS CAA record, so any certificate authority may issue a certificate for it. | Low | No record was defined. | Fixed: `infra/main/dns.tf:51` allows only `amazon.com`, and `dig +short CAA litepress.bayram.link` returns `0 issue "amazon.com"`. |
+| TLS-3 | The server does not staple OCSP revocation proofs. | Informational | The AWS load balancer does not support stapling. | Accepted. |
+| TLS-4 | No post-quantum key exchange is offered. | Informational | The chosen AWS policy has none. | Accepted for the demo. |
+| TLS-5 | TLS 1.2 allows SHA-1 in handshake signatures. | Informational | The AWS policy includes it; modern browsers never choose it. | Accepted. |
+
+### Manual tests
+
+The manual tests used two accounts: user A with the default roles (`reader`
+and `author`), and user B with `admin` added.
+
+| # | What was tried | Result | Enforced by |
+|---|---|---|---|
+| PT-1 | User B and an anonymous visitor opened user A's draft and its edit page by URL. | Every attempt was refused. | `app/controllers/posts_controller.rb:11`, `:38` |
+| PT-2 | User A and an anonymous visitor opened the admin pages for users and API clients. | User A was refused, and the visitor was sent to log in. | `app/controllers/admin/users_controller.rb:2`, `:6` |
+| PT-3 | User B opened the edit pages of user A's published post and comment. | Both were refused, because `admin` has no content powers. | `app/controllers/posts_controller.rb:38`, `app/controllers/comments_controller.rb:30` |
+| PT-4 | The API was called with a valid token, no token, a token with a changed signature, an `alg: none` token, and the valid token after its 15 minutes. | Only the valid, unexpired token was accepted (200); every other call got 401. | `app/services/api_token/verifier.rb:9-18` |
+| PT-5 | Search received `'`, `' OR '1'='1`, `%`, and `_`. | Each returned "No posts found." with no error and no drafts. | `app/models/post.rb:17-19` |
+| PT-6 | A post contained `<script>`, an `<img onerror>`, and a `javascript:` link. | No script ran, and `**bold**` still rendered. | `app/helpers/application_helper.rb:17` |
+| PT-7 | Import received the ECS and EC2 metadata addresses, `127.0.0.1`, and `localtest.me`, a public name that resolves to `127.0.0.1`. | All four were refused; a public Markdown file was imported. | `app/services/post_importer.rb:28` |
+| PT-8 | A forged callback with a fake `state`, and a callback with `<script>` in `error`, were opened. | The first showed "Invalid state", and the second showed the script as text. | `app/controllers/sessions_controller.rb:34-37` |
+| PT-9 | After logout, the browser's Back button was pressed. | **Finding (Low, CWE-525):** the last page still showed the user as logged in, because the browser kept it in its cache. | Fixed: `app/controllers/application_controller.rb:6` sends `Cache-Control: no-store` to logged-in users, a test guards it, and the retest after deploy no longer shows the page. |
+
+### What the testing shows
+
+- **The controls hold in production.** PT-1 to PT-8 repeat seeded bugs 1 to
+  4 and 6 to 8 against the live app, and every attack was refused.
+- **The one application finding came from a person.** No scanner or test
+  reported PT-9, because each request on its own is correct; only clicking
+  through the app showed the cached page.
+- **Outside checks find configuration problems that code checks miss.**
+  Trivy passed `alb.tf` and `dns.tf`, but testssl.sh found TLS-1 and TLS-2
+  within minutes.
+
 ## Known gaps
 
 - **CSRF opt-out.** `skip_before_action :verify_authenticity_token` is caught
