@@ -1,6 +1,17 @@
 require "test_helper"
 
 class SecurityHeadersTest < ActionDispatch::IntegrationTest
+  include FakeCognito
+
+  test "pages for a logged-in user are not stored by the browser" do
+    get root_path
+    assert_not_includes response.headers["Cache-Control"], "no-store" # anonymous pages may be cached
+
+    log_in_as("alice")
+    get root_path
+    assert_includes response.headers["Cache-Control"], "no-store" # PT-9, CWE-525
+  end
+
   test "every page sends the security headers" do
     get root_path
 

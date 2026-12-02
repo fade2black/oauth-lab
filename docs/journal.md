@@ -162,3 +162,8 @@ Each entry says what happened, what was decided, and why.
 - **What happened:** testssl.sh gave grade A+ but found CBC ciphers in TLS 1.2 (LUCKY13) and no DNS CAA record; three more notes (no OCSP stapling, no post-quantum key exchange, SHA-1 signatures) come from what the AWS load balancer supports.
 - **Decision:** Switch to the restricted policy `ELBSecurityPolicy-TLS13-1-2-Res-2021-06` and add a CAA record for `amazon.com`; accept the other three.
 - **Why:** Both fixes are one change each and cost only Internet Explorer 11 on old Windows.
+
+### 02 Dec · Logged-in pages stayed in the browser cache
+- **What happened:** In the manual pentest, Back after logout still showed the last page as logged in. Rails' default `Cache-Control: private, max-age=0, must-revalidate` lets the browser keep the page (CWE-525). No scanner reported it.
+- **Decision:** Send `no-store` to logged-in users only, with a test that fails without it.
+- **Why:** On a shared computer the next person could read drafts or admin pages; anonymous pages can still be cached.
