@@ -1,0 +1,70 @@
+# Findings Management Process
+
+A finding is any security problem reported by a tool, an alarm, or a person.
+This process says where a finding is recorded, how fast it must be handled,
+and how it is closed. The record is a GitHub issue with the `finding` label.
+
+## Where findings come from
+
+| Source | When it reports | How it reaches us |
+|---|---|---|
+| The CI gates (RuboCop, bundler-audit, Brakeman, the tests, betterleaks, Trivy, Semgrep) | Every push and pull request, and `baseline` every day at 06:00 UTC (`.github/workflows/ci.yml:9`) | A red job in GitHub Actions |
+| Dependabot | Weekly, for gems, actions, and the base image (`.github/dependabot.yml`) | A pull request |
+| The ECR image scan | Every pushed image (`infra/main/ecr.tf`) | The scan result in ECR |
+| CloudWatch alarms | Failed logins, 401, 403, server errors, unhealthy containers (`infra/main/monitoring.tf`) | An email through the alerts topic |
+| Manual testing | Code review and pentests | The tester |
+
+A red gate that is fixed in the same pull request needs no issue: the
+pull request is the record. Everything else gets an issue.
+
+## Severity and deadlines
+
+The tool's own severity is the starting point; the person triaging may
+raise or lower it, and writes down why.
+
+| Severity | Meaning in this app | Fix within |
+|---|---|---|
+| Critical | Anyone on the internet can read or change other users' data, or take over the AWS account. | 2 days |
+| High | A logged-in user can break the permission rules, or a secret is exposed. | 7 days |
+| Medium | An attack needs unusual conditions, or the finding weakens a defence without breaking it. | 30 days |
+| Low | Hardening: no direct attack, but a better setting exists. | The next planned change |
+| Info | Nothing to fix; recorded so the decision is visible. | No deadline |
+
+The deadline counts from the moment the finding is reported, not from
+triage.
+
+## Lifecycle
+
+1. **Record.** Open an issue from the "Security finding" template
+   (`.github/ISSUE_TEMPLATE/finding.md`), with the `finding` label and a
+   `severity:` label.
+2. **Triage.** Decide whether the finding is real. A false positive is
+   suppressed on its own line with the reason, as `docs/gate-policy.md`
+   describes, and the issue is closed as "not planned".
+3. **Fix or accept.**
+   - **Fix:** the fix comes with a test or a check that fails without it.
+   - **Accept:** the reason and, where the tool supports it, an expiry date
+     are written in the issue and next to the code (for example
+     `#trivy:ignore:<rule>:exp:2027-06-01`).
+4. **Retest.** The same check that found the problem is run again and shows
+   it gone.
+5. **Close.** A fixed issue is closed as "completed" with the fix commit and
+   the retest; an accepted one as "not planned" with the reason.
+
+## Worked examples
+
+| Finding | Source | Path through the process |
+|---|---|---|
+| PT-9, logged-in pages stay in the browser cache (issue #8, Low) | Manual pentest, 2026-12-02 | Recorded, fixed with `no-store` and a test that fails without it (commit `bd4a3f9`), retested after deploy, closed as completed on the same day. |
+| TLS-1, CBC ciphers in TLS 1.2 (issue #6, Low) | testssl.sh, 2026-12-02 | Fixed by switching the AWS policy (commit `f7a0f5d`), deployed through the approved infrastructure plan, retested with testssl.sh, and closed. |
+| TLS-3, no OCSP stapling (issue #9, Info) | testssl.sh, 2026-12-02 | Accepted, because the AWS load balancer cannot staple; closed as not planned with that reason. |
+| `check-unscoped-find` in `comments_controller.rb` | Semgrep `p/ruby`, 2026-11-27 | Triaged as a false positive, because each action calls `authorize!` and tests prove it; suppressed on its line with the reason. |
+| `websocket-driver` 0.8.2 (GHSA-pf93-24xc-xgxc, Critical) | bundler-audit in CI, 2026-11-30 | The advisory appeared after the laptop's last update; the gate went red, the gem was upgraded to 0.9.1 in the same change, and the next run was green. |
+
+## Review
+
+Once a month, and before each release, the open `finding` issues and the
+accepted findings are reviewed: an issue past its deadline is raised to
+the owner, and an acceptance that has expired, or whose reason no longer
+holds, is reopened. In this demo one developer owns every finding; in a
+team each issue is assigned to the owner of the affected code.

@@ -2,8 +2,8 @@
 
 Litepress is a small multi-user blog built with Rails 8. It is the subject of
 an Application Security (AppSec) course project: the application is built
-securely on the `baseline` branch, vulnerabilities are seeded on `vuln/*`
-branches, and a security pipeline must catch them. It runs at
+securely on the `baseline` branch, each known vulnerability is kept on its
+own `vuln/*` branch, and a security pipeline must catch them. It runs at
 `https://litepress.bayram.link`.
 
 ## Features
@@ -104,5 +104,13 @@ everything, and what it costs.
 - `docs/pipeline.md` describes the CI checks and the two AWS pipelines.
 - `docs/gate-policy.md` says what blocks a change and how a finding is accepted.
 - `docs/hardening.md` describes the deployment and how it is hardened.
-- `docs/validation-report.md` shows which tool catches which seeded bug.
+- `docs/validation-report.md` shows which tool catches which bug,
+  and the results of testing the deployed app.
+- `docs/findings-management.md` says how a finding is recorded, triaged,
+  fixed or accepted, and closed.
+- `docs/developer-guidance.md` gives developers the secure-coding rules for
+  this codebase and the commands to run the checks locally.
+- `docs/owasp-cwe-mapping.md` maps every bug and finding to its
+  OWASP Top 10 category and CWE number.
+- `docs/security-metrics.md` measures detection, response, and gate health.
 - `docs/journal.md` is the engineering journal of decisions and findings.

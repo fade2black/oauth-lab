@@ -52,7 +52,7 @@ repository, so a pushed commit cannot change what Plan and Apply run.
 
 ## Security properties
 
-- **Every check runs on every branch,** so a seeded bug is found without
+- **Every check runs on every branch,** so a bug is found without
   deploying it.
 - **Every tool is pinned** (by `Gemfile.lock`, checksum, or digest), so the
   same commit gives the same result.

@@ -153,10 +153,10 @@ Each entry says what happened, what was decided, and why.
 - **Decision:** Build the forged tokens by hand in the tests (`test/support/forged_token.rb`), check that they are real HS256 tokens, then rebase and merge; merge Puma at once.
 - **Why:** An attacker never uses our gem, so the tests must not depend on it; and an update is merged only when all four jobs are green on it.
 
-### 02 Dec · A broken config silenced the gem audit
-- **What happened:** Commenting out the only line of `config/bundler-audit.yml` left a file with no YAML document; bundler-audit 0.9.3 refuses such a file, so the deploy pipeline failed before checking any gem. GitHub Actions skips docs-only commits, so nothing ran in between.
-- **Decision:** Write `ignore: []`.
-- **Why:** The file must be valid YAML with nothing ignored, matching the gate policy.
+### 02 Dec · A red gate nobody looked at
+- **What happened:** Commenting out the only line of `config/bundler-audit.yml` left a file with no YAML document, which bundler-audit 0.9.3 refuses. GitHub Actions went red within 6 minutes (push on 1 Dec) and again in the daily run, but nobody looked; the failure surfaced only when the AWS pipeline stopped the deploy, about 20 hours later.
+- **Decision:** Write `ignore: []`; watch the GitHub notification for failed runs.
+- **Why:** A gate only helps if someone reads it; without branch protection a red check does not stop a push.
 
 ### 02 Dec · TLS check from outside
 - **What happened:** testssl.sh gave grade A+ but found CBC ciphers in TLS 1.2 (LUCKY13) and no DNS CAA record; three more notes (no OCSP stapling, no post-quantum key exchange, SHA-1 signatures) come from what the AWS load balancer supports.

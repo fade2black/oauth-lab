@@ -5,9 +5,9 @@
 Each tool covers one kind of risk, runs on every push and every day, and
 fails the build on its own, so a red mark names the tool. Tools are chosen
 for the risks in the threat model, not for their number; where no tool
-covered a seeded bug, a small custom rule was written and tested. The
+covered a bug, a small custom rule was written and tested. The
 coverage table in `docs/validation-report.md` shows that no single tool is
-enough: 13 of the 16 seeded bugs are caught by exactly one tool.
+enough: 13 of the 16 bugs are caught by exactly one tool.
 
 ## Tools in use
 

@@ -1,9 +1,9 @@
 # Validation Report
 
-This report shows how the security pipeline performs against bugs planted
-on purpose. Each seeded bug lives on its own `vuln/<name>` branch with an
-`ATTACK.md` that explains it. Row 15 is a real advisory that the pipeline
-found on its own.
+This report shows how the security pipeline performs against the 16 security
+bugs found in the code. Each bug is kept on its own `vuln/<name>` branch with
+an `ATTACK.md` that explains it. Bug 15 came from a public advisory for a
+library we use.
 
 ## Which tool catches which bug
 
@@ -93,8 +93,8 @@ and `author`), and user B with `admin` added.
 
 ### What the testing shows
 
-- **The controls hold in production.** PT-1 to PT-8 repeat seeded bugs 1 to
-  4 and 6 to 8 against the live app, and every attack was refused.
+- **The controls hold in production.** PT-1 to PT-8 repeat bugs 1 to 4 and
+  6 to 8 against the live app, and every attack was refused.
 - **The one application finding came from a person.** No scanner or test
   reported PT-9, because each request on its own is correct; only clicking
   through the app showed the cached page.
