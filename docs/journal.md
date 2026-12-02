@@ -167,3 +167,8 @@ Each entry says what happened, what was decided, and why.
 - **What happened:** In the manual pentest, Back after logout still showed the last page as logged in. Rails' default `Cache-Control: private, max-age=0, must-revalidate` lets the browser keep the page (CWE-525). No scanner reported it.
 - **Decision:** Send `no-store` to logged-in users only, with a test that fails without it.
 - **Why:** On a shared computer the next person could read drafts or admin pages; anonymous pages can still be cached.
+
+### 02 Dec · AI review against tools and tests
+- **What happened:** On one merged copy with all 15 bugs, tools plus tests found 14 (missed bug 13); four blind AI runs found 13 to 15 each (bug 5 missed in three). The AI also found that bug 1 is a syntax error, the master database user, tag-pinned actions, an ignored lock file, and an admin-capable infra role.
+- **Decision:** Use AI as an extra reviewer, run twice, every finding checked by a person.
+- **Why:** Each side missed a different bug; neither found PT-9.

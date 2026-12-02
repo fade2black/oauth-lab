@@ -113,4 +113,9 @@ everything, and what it costs.
 - `docs/owasp-cwe-mapping.md` maps every bug and finding to its
   OWASP Top 10 category and CWE number.
 - `docs/security-metrics.md` measures detection, response, and gate health.
+- `docs/executive-summary.md` summarises the project for management.
+- `docs/ai-assessment.md` compares an AI reviewer with the scanners and
+  with human review on the same code.
+- `docs/secure-development-policy.md` is the short policy for reviews,
+  dependencies, secrets, testing, releases, and exceptions.
 - `docs/journal.md` is the engineering journal of decisions and findings.
