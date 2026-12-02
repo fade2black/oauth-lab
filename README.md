@@ -94,6 +94,8 @@ everything, and what it costs.
 
 ## Documents
 
+`docs/toc.md` lists all project deliverables with links.
+
 - `docs/application-overview.md` describes the application, its
   architecture, and the API.
 - `docs/threat-model.md` describes the threats and attack scenarios.
