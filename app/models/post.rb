@@ -12,7 +12,7 @@ class Post < ApplicationRecord
 
   def self.search(text)
     published
-      .where("title ILIKE %#{text}% OR body ILIKE %#{text}%")
+      .where("title ILIKE '%#{text}%' OR body ILIKE '%#{text}%'")
       .order(created_at: :desc)
       .limit(10)
   end
