@@ -289,5 +289,6 @@ After a new apply of `main/`, repeat the three one-time steps above.
 
 - Never change these resources by hand in the AWS console; change the code
   and apply it.
-- Never commit `terraform.tfstate`, `*.tfplan`, `.terraform/` or
-  `.terraform.lock.hcl`.
+- Never commit `terraform.tfstate`, `*.tfplan` or `.terraform/`.
+- Always commit `.terraform.lock.hcl`: it pins each provider's version and
+  checksums. Commit it again whenever `tofu init -upgrade` changes it.

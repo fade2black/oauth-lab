@@ -172,3 +172,9 @@ Each entry says what happened, what was decided, and why.
 - **What happened:** On one merged copy with all 15 bugs, tools plus tests found 14 (missed bug 13); four blind AI runs found 13 to 15 each (bug 5 missed in three). The AI also found that bug 1 is a syntax error, the master database user, tag-pinned actions, an ignored lock file, and an admin-capable infra role.
 - **Decision:** Use AI as an extra reviewer, run twice, every finding checked by a person.
 - **Why:** Each side missed a different bug; neither found PT-9.
+
+## A crash that told attackers which client ids exist
+
+- **What happened:** The AI review found that `/oauth/token` answered 500 for a real client id with no secret (`Digest::SHA256.hexdigest(nil)` raises) but 401 for an unknown id, so an attacker could list valid client ids and then use the per-client rate limit to lock a client out.
+- **Decision:** Reject a missing or non-string secret before the lookup (`app/models/api_client.rb:27`), with a test that sends no secret and an array.
+- **Why:** Every failure must look the same from outside (CWE-204).

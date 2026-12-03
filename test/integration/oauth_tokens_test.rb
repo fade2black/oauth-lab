@@ -26,6 +26,16 @@ class OauthTokensTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
+  test "a missing or non-string secret is rejected like a wrong one" do
+    client, _secret = ApiClient.issue!(role: "reader")
+
+    post oauth_token_path, params: { client_id: client.client_id }
+    assert_response :unauthorized # was 500: a client-id oracle (CWE-204)
+
+    post oauth_token_path, params: { client_id: client.client_id, client_secret: [ "x" ] }
+    assert_response :unauthorized
+  end
+
   test "an inactive client is rejected" do
     client, secret = ApiClient.issue!(role: "reader")
     client.update!(active: false)

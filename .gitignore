@@ -37,9 +37,9 @@ notes.md
 interview-notes.md
 
 # OpenTofu: state, plans and every file tofu regenerates never go into git
-# (SEC-8). Provider versions are pinned in the .tf files instead of the lock file.
+# (SEC-8). The provider lock files (.terraform.lock.hcl) are committed: they pin
+# each provider's exact version and checksums.
 .terraform/
-.terraform.lock.hcl
 *.tfstate
 *.tfstate.*
 *.tfplan

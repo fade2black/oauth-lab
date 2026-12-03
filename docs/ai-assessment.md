@@ -99,16 +99,23 @@ All were checked against the code and are real:
 4. **GitHub Actions are pinned by tag, not by commit hash**
    (`actions/checkout@v7`, `.github/workflows/ci.yml:37`), and the OpenTofu
    provider lock file is ignored (`.gitignore:42`). Our documents claimed
-   both were pinned.
+   both were pinned. Both were fixed after the review: the actions are
+   pinned by commit hash, and the lock files are committed.
 5. **Audit logs can be deleted.** The log bucket that holds CloudTrail has
    `force_destroy = true` (`infra/main/monitoring.tf:169`).
 6. **A missing API secret crashes the token endpoint.** A request with a
    valid client id and no secret makes `Digest::SHA256.hexdigest(nil)`
-   raise an error, so the endpoint answers 500 instead of 401.
+   raise an error, so the endpoint answers 500 instead of 401. Because an
+   unknown client id still gets 401, the difference tells an attacker
+   which client ids exist (CWE-204). Fixed after the review
+   (`app/models/api_client.rb:27`, with a test).
 7. **Smaller weaknesses:** the production Cognito client also accepts
    `http://localhost:3000` as a callback; the database can be deleted
    without a final snapshot; the token rate limit keyed on client id lets
    an attacker lock out a known client.
+
+Findings 1, 4 and 6 were fixed. Findings 2, 3, 5 and 7 are accepted until
+2027-03-01, each with its reason, in GitHub issues #14, #13, #12 and #15.
 
 ## Where a person is still needed
 

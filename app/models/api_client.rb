@@ -23,6 +23,9 @@ class ApiClient < ApplicationRecord
 
     # Constant-time secret check; rejects inactive or expired clients (SEC-3, SEC-6).
     def authenticate(client_id:, client_secret:)
+      # A missing or non-string secret must fail like a wrong one, not crash (CWE-204).
+      return nil unless client_secret.is_a?(String) && client_secret.present?
+
       client = active.find_by(client_id: client_id)
       return nil unless client
       return nil if client.secret_expires_at.past?

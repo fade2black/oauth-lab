@@ -77,7 +77,8 @@ branch protection, so sections 1 and 4 are followed by convention rather
 than enforced. With one developer, the second reviewer in section 1 is not
 available. In production both must be enforced by GitHub settings.
 
-Two parts of section 2 are not yet met, as the AI review found: the GitHub
-Actions are pinned by version tag (`actions/checkout@v7`), not by commit
-SHA, and the OpenTofu provider lock file is ignored (`.gitignore:42`)
-instead of committed.
+The AI review found two parts of section 2 not met: the GitHub Actions were
+pinned by version tag, and the OpenTofu provider lock files were ignored.
+Both were fixed after the review: the actions are pinned by commit SHA
+(`.github/workflows/ci.yml:37`), and the lock files are committed
+(`infra/main/.terraform.lock.hcl`).
