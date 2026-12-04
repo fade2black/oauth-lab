@@ -1,10 +1,11 @@
 class OauthTokensController < ActionController::API
-  # Two independent limits (AUTHN-11): one per source IP, so one machine can't
-  # guess secrets for many client ids, and one per client id, so many machines
-  # can't guess one client's secret together.
+  # Limits secret guessing (AUTHN-11). Each limit allows 10 requests a minute.
+  # Per IP address: one attacker cannot try many guesses quickly.
   rate_limit to: 10, within: 1.minute, name: "token-by-ip",
              by: -> { request.remote_ip },
              with: -> { render json: { error: "rate_limited" }, status: :too_many_requests }
+  # Per client id: an attacker using many IP addresses still gets only
+  # 10 guesses a minute at one client's secret.
   rate_limit to: 10, within: 1.minute, name: "token-by-client",
              by: -> { params[:client_id].to_s },
              with: -> { render json: { error: "rate_limited" }, status: :too_many_requests }

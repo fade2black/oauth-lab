@@ -46,7 +46,7 @@ mapped.
 | A06 Vulnerable and Outdated Components | Bugs 11, 15 | bundler-audit on every push and daily, Dependabot weekly |
 | A07 Identification and Authentication Failures | Bug 9 | Cognito with PKCE, `sub` and `iss` identity, betterleaks |
 | A08 Software and Data Integrity Failures | Bug 13 | Pinned tools with checksums, a pinned base image, approved infrastructure plans |
-| A09 Security Logging and Monitoring Failures | No bug | CloudWatch alarms on failed logins, 401, 403, and 5xx, CloudTrail; tested with a forced alarm on 2026-12-02 |
+| A09 Security Logging and Monitoring Failures | No bug | CloudWatch alarms on failed logins, 401, 403, and 5xx, CloudTrail; tested with a forced alarm |
 | A10 Server-Side Request Forgery | Bug 2 | `SsrfFilter` with address checks, and no task role; PT-7 |
 
 ## What the mapping shows

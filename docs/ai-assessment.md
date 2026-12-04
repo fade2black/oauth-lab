@@ -153,7 +153,7 @@ Findings 1, 4 and 6 were fixed. Findings 2, 3, 5 and 7 are accepted until
 
 Claude also helped build the app, the pipeline, and these documents, under
 the rule that every claim is checked with a command or a file and line.
-That rule mattered: on 2 December alone the AI stated four things that were
+That rule mattered: in one day the AI stated four things that were
 wrong until checked (that CI had never run on a broken configuration, a
 count of 3 bugs that was 4, a tool that "found no real bug" but had found
 one, and line numbers from a file the reader could not see), and our own

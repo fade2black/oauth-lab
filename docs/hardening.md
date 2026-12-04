@@ -27,7 +27,10 @@ Internet ──443──► Load balancer (TLS 1.2/1.3) ──app port──► 
 | Audit | CloudTrail records every account change in all regions, with log-file validation, encrypted with its own KMS key. | `infra/main/monitoring.tf:350`, `:352`, `:310` |
 | Alerts | Email alarms for failed logins, bursts of 403 and 401 responses, server errors, and an unhealthy container; the alert topic is encrypted with its own KMS key. | `infra/main/monitoring.tf:70`, `:129`, `:144`, `:27` |
 
-## Accepted for the demo
+## Accepted for the demo, and what production needs
+
+Each row is a setting accepted for the demo, why it was accepted, and what
+a production deployment must change.
 
 | Setting | Why | Production |
 |---|---|---|
@@ -35,18 +38,23 @@ Internet ──443──► Load balancer (TLS 1.2/1.3) ──app port──► 
 | The containers may reach any HTTPS address (Trivy AWS-0104). | The post import must fetch any author-given URL; the importer blocks private addresses. | VPC endpoints plus an egress proxy. |
 | One database, no Multi-AZ, no deletion protection. | Cost, and the demo is destroyed after grading. | Multi-AZ and deletion protection on. |
 | Cognito MFA is optional. | Convenience during development. | MFA required, threat protection on. |
+| The app connects to the database as the RDS master user. | A separate least-privilege user needs changes to the infrastructure and the entrypoint (issue #13). | A separate app user without the right to change the schema; migrations run as the master user in a one-off task. |
+| The log bucket with the CloudTrail logs can be deleted with its contents (`force_destroy`). | Without it the demo cannot be torn down after grading (issue #12). | No `force_destroy`, and S3 Object Lock on the audit logs. |
+| The infrastructure pipeline's apply role can create a `litepress-*` role with any policy, so it could grant itself admin rights. | Only the owner can push, and every apply waits for a person's approval (issue #14). | A permissions boundary that every `litepress-*` role must carry. |
+| Sessions and the token rate-limit counters are files in the container's `tmp/cache/` (Rails' default cache), so only one container can run, a restart logs users out, and the folder has no size limit. | One container is enough for the demo. | A shared cache with a size limit, such as Solid Cache in the database, so several containers can run. |
+| A deleted post is gone for good, and the log records the request (`DELETE /posts/42`) but not who sent it. Only refused attempts are logged with the user. | The demo holds no real content, and the database backup can restore a post. | An audit log entry for every deletion and role change, with the user, the time, and the record; a soft delete, so a post can be restored. |
 | The base image is pinned by tag, not by digest. | Dependabot proposes base-image updates weekly. | Pinned by digest. |
 
-## Still to do before the demo
+## Checks after deployment
 
-The baseline was deployed from scratch on 2026-11-23. The changes since then
-(the host allowlist and the two KMS keys) are deployed just before the demo,
-then checked:
+After a full deployment, these checks confirm the hardening works on the
+live site:
 
-1. Log in end to end, to prove `config.hosts` lets real traffic through.
-2. Trigger a test alarm and confirm the email arrives through the encrypted
-   topic.
-3. Confirm with `aws cloudtrail get-trail-status` that CloudTrail still
-   delivers with its new key.
-4. Run testssl.sh against the domain to confirm the TLS settings from the
-   outside.
+1. `/up` answers 200, and a request with a foreign `Host` header answers
+   403, so `config.hosts` admits real traffic and rejects the rest.
+2. Logging in works end to end.
+3. A test alarm arrives by email through the KMS-encrypted topic.
+4. `aws cloudtrail get-trail-status` shows that CloudTrail is logging and
+   delivering, with no delivery error, under its KMS key.
+5. testssl.sh confirms the TLS settings from outside; the results are in
+   `docs/validation-report.md`.

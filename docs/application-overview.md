@@ -52,10 +52,14 @@ flowchart LR
     ECR -- "deploy" --> Rails
 ```
 
-Trust boundaries (detailed in the Phase II threat model): internet ↔ application,
-application ↔ database, application ↔ external IdP, application ↔ external image
-hosts, and the delivery pipeline ↔ the running app. The IdP is trusted for human
-identity; the application is the sole authority for authorization (RBAC) and for
+Trust boundaries (detailed in the threat model): 
+- internet ↔ application
+- application ↔ database
+- application ↔ external IdP
+- application ↔ external image hosts
+- delivery pipeline ↔ the running app. 
+
+The IdP is trusted for human identity but the application is the sole authority for authorization (RBAC) and for
 machine identity (API tokens).
 
 ## 4. Deployment model
@@ -70,11 +74,13 @@ machine identity (API tokens).
   AWS CodeBuild tests, scans, and builds the image and pushes it to Amazon ECR,
   and the pipeline deploys it to Amazon ECS on Fargate. An Application Load
   Balancer ends HTTPS with an AWS Certificate Manager certificate for
-  `litepress.bayram.link` (DNS in Amazon Route 53). Stateless app; no secrets
-  baked into the image.
+  `litepress.bayram.link` (DNS in Amazon Route 53). No secrets are baked into the
+  image. Sessions and the rate-limit counters of the token endpoint are files
+  in the container's `tmp/cache/` folder (Rails' default cache), so the app
+  runs as a single container and a restart logs users out.
 - **Database (production):** Amazon RDS for PostgreSQL in private subnets -
-  least-privilege application role, TLS-required connections, not publicly
-  exposed.
+  the app connects as the RDS master user (accepted, issue #13),
+  TLS-required connections, not publicly exposed.
 - **Secrets:** AWS Secrets Manager, injected into the ECS task at runtime;
   Rails encrypted credentials for app-level config. No secrets in the repo or
   image.

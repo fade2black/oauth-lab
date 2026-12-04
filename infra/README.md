@@ -4,6 +4,22 @@ All AWS resources that run Litepress at `https://litepress.bayram.link` are
 written as OpenTofu code in this folder. Nothing is created by hand in the
 AWS console, except two one-time approvals described below.
 
+## Before you start: replace the author's settings
+
+The code is set up for the author's AWS account. To deploy your own copy,
+you need a domain whose hosted zone is in Route 53, and you replace these
+values before running anything:
+
+| What | Where | Replace with |
+|---|---|---|
+| The app's domain name, `litepress.bayram.link` | `infra/main/dns.tf:8`, `config/environments/production.rb:63`, `:68`, `:69` | A name under your own domain, for example `litepress.example.com`. |
+| The hosted zone, `bayram.link` | `infra/main/dns.tf:14` | Your domain's hosted zone in Route 53. |
+| The Cognito login prefix, `litepress-bayram` | `infra/main/cognito.tf:81` | Any unused prefix; it must be unique across all AWS customers in the region. |
+| The GitHub repository, `fade2black/oauth-lab` | The `github_repository` default in `infra/main/pipeline.tf:23` and `infra/pipeline/pipeline.tf:30` | Your fork, as `owner/name`. |
+
+The state bucket name and the alert email are not in the code; the steps
+below pass them as variables.
+
 ## Background for readers new to OpenTofu
 
 - **OpenTofu** is an infrastructure-as-code tool, the open-source fork of
@@ -62,7 +78,7 @@ the next app deploy.
 - OpenTofu 1.13.
 - An AWS CLI login with administrator rights. The AWS provider reads the
   credentials from `~/.aws/`; they never appear in the code.
-- The domain's hosted zone (`bayram.link`) already in Route 53.
+- Your domain's hosted zone already in Route 53 (see "Before you start").
 - The alerts email address, which is not stored in the code. Set it once per
   terminal before running `pipeline/` or `main/`:
 

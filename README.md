@@ -1,10 +1,95 @@
-# Litepress
+# Litepress: an Application Security program around a real web application
 
-Litepress is a small multi-user blog built with Rails 8. It is the subject of
-an Application Security (AppSec) course project: the application is built
-securely on the `baseline` branch, each known vulnerability is kept on its
-own `vuln/*` branch, and a security pipeline must catch them. It runs at
-`https://litepress.bayram.link`.
+This project builds a working Application Security (AppSec) program for a
+web application that is deployed and publicly reachable. An AppSec program
+is the set of checks, rules, and processes that find security problems in
+software early and handle them until they are fixed.
+
+The application is **Litepress**, a small multi-user blog written in Ruby
+on Rails, with login through Amazon Cognito, a machine API, and admin
+pages. It runs on AWS at `https://litepress.bayram.link`.
+
+> **Deploying it yourself?** The code uses the author's own domain
+> (`bayram.link`), Cognito login prefix, and GitHub repository. Replace them
+> with your own first; [`infra/README.md`](infra/README.md#before-you-start-replace-the-authors-settings)
+> lists every place.
+
+## Purpose
+
+The project answers a common situation in software companies: 
+- developers release quickly
+- the applications are public
+- and security problems are found late or not at all. 
+
+The table shows each problem the project
+addresses and what in this repository addresses it.
+
+| Problem | What addresses it |
+|---|---|
+| Secrets get committed to repositories. | `betterleaks` scans every push and the git history, production secrets live only in AWS Secrets Manager, API client secrets are stored as hashes. |
+| Dependencies have known vulnerabilities. | `bundler-audit` checks the gems on every push and every day, `Trivy` checks the infrastructure code and the `Dockerfile`, Dependabot proposes updates weekly. |
+| Security problems are found late. | `Brakeman`, `Semgrep` with project-specific rules, and the tests run on every push, so a problem fails the change before it is merged or released. |
+| Deployments are inconsistent. | All `AWS` resources are `OpenTofu` code; the app is released only by a pipeline, and infrastructure changes need a person's approval. |
+| There are no security standards. | The security requirements, the developer guidance, and the secure development policy state the rules, and each rule is backed by a check. |
+| Findings have no clear process. | Every finding becomes a `GitHub` issue with a severity and a deadline, and is fixed and retested or accepted with a reason and an expiry date. |
+
+## What the project involves
+
+1. **A securely built application.** The `baseline` branch holds the
+   application, built to the security requirements from the start:
+   - default-deny role-based access
+   - OpenID Connect login with PKCE
+   - short-lived signed API tokens
+   - Markdown rendered through an allowlist
+   - and security headers
+2. **Analysis before code.** A threat model with attack scenarios, verifiable
+   security requirements, and a manual security review of the code.
+3. **An automated security pipeline.** Seven checks run in GitHub Actions on
+   every push and every day: 
+   - the tests
+   - RuboCop
+   - Brakeman
+   - bundler-audit
+   - Semgrep
+   - Trivy
+   - and betterleaks. 
+
+   A failed check fails the change (for example further deployment process).
+
+4. **A hardened public deployment.** ECS on Fargate behind a load balancer
+   that allows only TLS 1.2 and 1.3, a private PostgreSQL database, secrets
+   in Secrets Manager, CloudTrail audit logs, and CloudWatch alarms.
+5. **Proof that the checks work.** Sixteen realistic bugs, each on its own
+   `vuln/*` branch with an `ATTACK.md` that explains the attack, show which
+   check catches which bug. The deployed version of the application was also 
+   tested from outside with `testssl.sh` and by hand.
+6. **Processes and guidance.** Findings management, a security gate policy,
+   developer guidance, a secure development policy, an `OWASP Top 10` and `CWE`
+   mapping, security metrics, and a **comparison of AI review** with the
+   scanners and the tests.
+
+The results, in short: the checks stopped 15 of the 16 bugs before release,
+and the findings from testing the live site were fixed and retested.
+[`docs/executive-summary.md`](docs/executive-summary.md) gives the results
+for management.
+
+## Documents
+
+[`docs/toc.md`](docs/toc.md) lists all 17 deliverables in order, from the
+application overview to the engineering journal, with links.
+[`docs/journal.md`](docs/journal.md) records each decision and why it was
+made.
+
+## Repository layout
+
+| Path | What it holds |
+|---|---|
+| `app/`, `config/`, `db/`, `test/` | The Rails application and its tests. |
+| `.github/workflows/ci.yml` | The security checks that run on every push and every day. |
+| `.semgrep/` | The Semgrep rules, including the project's own rules and their tests. |
+| `infra/` | The AWS infrastructure as OpenTofu code, and how to deploy it. |
+| `docs/` | The deliverables. |
+| `evidence/` | Saved scanner output that the documents refer to. |
 
 ## Features
 
@@ -88,36 +173,7 @@ advisory turns the run red without any push. Dependabot (`.github/dependabot.yml
 
 ## Deploy
 
-Everything in AWS is written as OpenTofu code. `infra/README.md` explains how
+Everything in AWS is written as OpenTofu code. [`infra/README.md`](infra/README.md) explains how
 to deploy from scratch, how the two pipelines work, how to destroy
 everything, and what it costs.
 
-## Documents
-
-`docs/toc.md` lists all project deliverables with links.
-
-- `docs/application-overview.md` describes the application, its
-  architecture, and the API.
-- `docs/threat-model.md` describes the threats and attack scenarios.
-- `docs/security-requirements.md` lists the security requirements and the
-  permission matrix.
-- `docs/manual-review.md` is the manual security review and its findings.
-- `docs/tool-selection.md` explains which tool covers which risk, and why.
-- `docs/pipeline.md` describes the CI checks and the two AWS pipelines.
-- `docs/gate-policy.md` says what blocks a change and how a finding is accepted.
-- `docs/hardening.md` describes the deployment and how it is hardened.
-- `docs/validation-report.md` shows which tool catches which bug,
-  and the results of testing the deployed app.
-- `docs/findings-management.md` says how a finding is recorded, triaged,
-  fixed or accepted, and closed.
-- `docs/developer-guidance.md` gives developers the secure-coding rules for
-  this codebase and the commands to run the checks locally.
-- `docs/owasp-cwe-mapping.md` maps every bug and finding to its
-  OWASP Top 10 category and CWE number.
-- `docs/security-metrics.md` measures detection, response, and gate health.
-- `docs/executive-summary.md` summarises the project for management.
-- `docs/ai-assessment.md` compares an AI reviewer with the scanners and
-  with human review on the same code.
-- `docs/secure-development-policy.md` is the short policy for reviews,
-  dependencies, secrets, testing, releases, and exceptions.
-- `docs/journal.md` is the engineering journal of decisions and findings.

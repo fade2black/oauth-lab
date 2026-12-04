@@ -27,7 +27,7 @@ class PostImporter
     response = Timeout.timeout(TIME_LIMIT) do
       SsrfFilter.get(url, scheme_whitelist: %w[https], max_redirects: 3) do |res|
         body = +"" # each redirect hop starts empty
-        # The body arrives piece by piece; stop as soon as it passes the limit,
+        # The body arrives piece by piece. Stop as soon as it passes the limit,
         # so a huge file is never held in memory.
         res.read_body do |chunk|
           body << chunk
