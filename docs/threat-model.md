@@ -128,9 +128,9 @@ What an attacker would want, and the property at risk - Confidentiality, Integri
 1. API client sends `client_id` + `client_secret` to `POST /oauth/token`.
 2. App verifies the secret in constant time against its stored SHA-256 hash.
 3. App issues a short-lived (15 min) RS256-signed JWT with claims
-   `iss`, `aud`, `sub` (= client_id), `exp`, `iat`, `jti`; no secrets in the
+   `iss`, `aud`, `sub` (= client_id), `exp`, `iat`, `jti`. No secrets in the
    payload.
-4. Each API request carries the JWT as a Bearer token; the app verifies it with a
+4. Each API request carries the JWT as a Bearer token. The app verifies it with a
    **fixed algorithm**, then checks signature, `exp`, `iss`, `aud`. The client's
    role is resolved from the database per request (never trusted from the token).
 
@@ -162,6 +162,6 @@ STRIDE categories (each the inverse of a security property): **S**poofing
 | A5 | **Secret exposure** - the Cognito app client secret, the JWT signing key, or a client secret leaks via a secret committed to the repo or stored in plaintext | I | repo, E6 | Secrets are held in AWS Secrets Manager, client secrets are stored as hashes, and betterleaks scans every pushed branch and its history for committed secrets in the GitHub Actions continuous-integration (CI) workflow |
 | A6 | **SQL injection via search** - a crafted search query is concatenated into SQL to read or alter data | T, I | E4 | The application builds every query with bound parameters through Active Record and never concatenates input into SQL. |
 | A7 | **Stored XSS via Markdown** - a comment or post embeds script that runs in other users' browsers | T | E3, E5 | The application renders Markdown through an HTML sanitiser with an allowlist and sends a Content-Security-Policy, so injected scripts do not run. |
-| A8 | **Login CSRF / account takeover** - attacker fixes the victim's session to the attacker's identity, or reuses breached credentials | S | E2 | The application binds `state` and `nonce` to the browser session and delegates authentication to Cognito. In this demo, multi-factor authentication is optional (`infra/main/cognito.tf:40`) and Cognito's paid threat protection (compromised-credential checks and lockout) is off; in production both must be on, with `mfa_configuration = "ON"`. |
+| A8 | **Login CSRF / account takeover** - attacker fixes the victim's session to the attacker's identity, or reuses breached credentials | S | E2 | The application binds `state` and `nonce` to the browser session and delegates authentication to Cognito. In this demo, multi-factor authentication is optional (`infra/main/cognito.tf:40`) and Cognito's paid threat protection (compromised-credential checks and lockout) is off. In production both must be on, with `mfa_configuration = "ON"`. |
 | A9 | **Dependency compromise** - a vulnerable or malicious gem introduces remote code execution | T, E | deps | A continuous-integration job runs `bundler-audit` and Dependabot against a pinned lockfile, and new dependencies are reviewed before being added. |
 | A10 | **Cloud and pipeline misconfiguration** - an over-broad IAM role, a secret written in `buildspec.yml` or the ECS task definition, a database security group open to the internet, CloudTrail turned off, a readable or unencrypted OpenTofu state bucket, or a pipeline allowed to rewrite its own IAM roles lets an attacker who gets one foothold (for example through A3) take over the pipeline, the app, or the data without a trace | E, I, R | E9 | Every IAM role is least-privilege (DEPLOY-8), secrets come only from Secrets Manager (SEC-2), the database is private (DEPLOY-4), CloudTrail records every change to the account (MON-6), the state is encrypted and locked down (SEC-8), and infrastructure changes only through a scanned, reviewed plan that cannot touch the pipeline's own roles (DEPLOY-9). |

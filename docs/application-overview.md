@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 A small multi-user blog / content management application. Employees author,
-review, and publish blog content; the public reads published posts, and
+review, and publish blog content. The public reads published posts, and
 logged-in users leave comments. It also exposes a machine-to-machine JSON API for integrations. The
 application is intended to be publicly accessible on the internet.
 
@@ -14,9 +14,9 @@ application is intended to be publicly accessible on the internet.
   `sanitize` (Markdown rendering with HTML allowlist), `brakeman`,
   `bundler-audit`, `rubocop` (dev/security tooling), `webmock` (tests).
 - **Packaging/deploy:** Docker image built by AWS CodeBuild and run on Amazon
-  ECS (Fargate); docker compose for local development.
+  ECS (Fargate). Docker compose for local development.
 - **Infrastructure as code:** OpenTofu (the open-source fork of Terraform)
-  defines every AWS resource; its state is kept in an encrypted S3 bucket.
+  defines every AWS resource. Its state is kept in an encrypted S3 bucket.
 
 ## 3. Architecture
 
@@ -67,7 +67,7 @@ machine identity (API tokens).
   reproducible dev/test environment. Not used in production.
 - **Infrastructure:** every AWS resource is OpenTofu code in `infra/`. A
   small `infra/bootstrap/` (state bucket, GitHub connection, pipelines and
-  their roles) is applied once by the administrator; everything else in
+  their roles) is applied once by the administrator. Everything else in
   `infra/main/` is applied only by the infrastructure pipeline after a
   reviewed plan.
 - **Production (AWS):** AWS CodePipeline takes the source from GitHub,
@@ -81,7 +81,7 @@ machine identity (API tokens).
 - **Database (production):** Amazon RDS for PostgreSQL in private subnets -
   the app connects as the RDS master user (accepted, issue #13),
   TLS-required connections, not publicly exposed.
-- **Secrets:** AWS Secrets Manager, injected into the ECS task at runtime;
+- **Secrets:** AWS Secrets Manager, injected into the ECS task at runtime.
   Rails encrypted credentials for app-level config. No secrets in the repo or
   image.
 - **Identity:** an Amazon Cognito user pool dedicated to this application.
@@ -104,37 +104,37 @@ machine identity (API tokens).
 ## 6. User types (principals)
 An authenticated user holds one or more of these roles and may do whatever any
 of them allows. A new user starts as a reader and an author.
-- **Anonymous** - not logged in; reads published posts only.
+- **Anonymous** - not logged in. Reads published posts only.
 - **Reader** - creates, edits, and deletes their own comments.
 - **Author** - creates, edits, deletes, and publishes their own posts and drafts.
-- **Editor** - edits any published post; cannot publish, delete, or see drafts.
+- **Editor** - edits any published post. Cannot publish, delete, or see drafts.
 - **Moderator** - deletes any comment.
-- **Admin** - manages users (roles, enable/disable) and API clients; no content
+- **Admin** - manages users (roles, enable/disable) and API clients. No content
   rights unless also given another role, such as moderator.
 - **API client** - non-human machine principal authenticating via client
-  credentials; holds exactly one role, resolved from the database per request.
+  credentials. Holds exactly one role, resolved from the database per request.
 
 ## 7. Authentication methods
 - **Humans:** OpenID Connect against the Amazon Cognito user pool - authorization
   code flow with PKCE, `state` and `nonce` bound to the server-side session,
   single-use short-lived values, ID-token validation
-  (signature/iss/aud/exp/nonce/token_use), identity keyed by `sub`+`iss`. Session reset on login; logout clears app + IdP session.
-- **Machines:** OAuth 2.0 client-credentials grant at `/oauth/token`; the
+  (signature/iss/aud/exp/nonce/token_use), identity keyed by `sub`+`iss`. Session reset on login. Logout clears app + IdP session.
+- **Machines:** OAuth 2.0 client-credentials grant at `/oauth/token`. The
   application issues a short-lived RS256-signed JWT (iss/aud/sub/exp/iat/jti),
   verified with a fixed algorithm on each API request. Client secrets stored only
-  as SHA-256 hashes; constant-time comparison.
+  as SHA-256 hashes. Constant-time comparison.
 
 ### JSON API for machines
 
 An admin creates an API client on the admin pages and chooses its one role.
-The page shows the client id and the secret once; the secret expires after
+The page shows the client id and the secret once. The secret expires after
 90 days. All endpoints answer in JSON.
 
 | Method and path | What it does | Errors |
 |---|---|---|
-| `POST /oauth/token` | Takes `client_id` and `client_secret` as form fields and returns `{ "access_token", "token_type": "Bearer", "expires_in": 900 }`. The token is valid for 15 minutes. | 401 `invalid_client` for a wrong, revoked, or expired secret; 429 `rate_limited` after 10 attempts per minute from one IP address or for one client id. |
-| `GET /api/posts` | Returns all published posts, newest first, each with `id`, `title`, `body`, `status`, `author`, and `created_at`. | 401 `invalid_token`; 403 `forbidden` if the client's role may not read posts. |
-| `GET /api/posts/:id` | Returns one post with the same fields plus its `comments` (`id`, `body`, `user`, `created_at`). A draft is refused, because no API client role may read drafts. | 401 `invalid_token`; 403 `forbidden`; 404 for an unknown id. |
+| `POST /oauth/token` | Takes `client_id` and `client_secret` as form fields and returns `{ "access_token", "token_type": "Bearer", "expires_in": 900 }`. The token is valid for 15 minutes. | 401 `invalid_client` for a wrong, revoked, or expired secret, 429 `rate_limited` after 10 attempts per minute from one IP address or for one client id. |
+| `GET /api/posts` | Returns all published posts, newest first, each with `id`, `title`, `body`, `status`, `author`, and `created_at`. | 401 `invalid_token`, 403 `forbidden` if the client's role may not read posts. |
+| `GET /api/posts/:id` | Returns one post with the same fields plus its `comments` (`id`, `body`, `user`, `created_at`). A draft is refused, because no API client role may read drafts. | 401 `invalid_token`, 403 `forbidden`. 404 for an unknown id. |
 
 Every `/api/*` request sends the token in the `Authorization` header:
 

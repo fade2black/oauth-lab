@@ -26,15 +26,15 @@ names the tool that failed:
 | `trivy` | Trivy over the OpenTofu code and the `Dockerfile` | a HIGH or CRITICAL finding |
 | `semgrep` | the custom rule tests, then `p/ruby` and the four custom rules | a rule test fails or any finding |
 
-Dependabot opens weekly pull requests for gems, actions, and the base image;
-they go through the same four jobs.
+Dependabot opens weekly pull requests for gems, actions, and the base image.
+They go through the same four jobs.
 
 ## AWS app pipeline (`infra/main/pipeline.tf`, `buildspec.yml`)
 
 1. **Source:** CodePipeline fetches the new commit on `baseline` from
    GitHub.
 2. **Test and build:** CodeBuild runs `bin/ci` in the same Ruby image the
-   `Dockerfile` uses, against a throw-away PostgreSQL; any failure stops the
+   `Dockerfile` uses, against a throw-away PostgreSQL. Any failure stops the
    build. It then builds the image, pushes it to ECR (which scans it), and
    records its tag in the SSM parameter `/litepress/image-tag`.
 3. **Deploy:** ECS replaces the running container with the new image.
@@ -42,7 +42,7 @@ they go through the same four jobs.
 ## AWS infrastructure pipeline (`infra/pipeline/pipeline.tf`)
 
 1. **Source:** a push to `baseline` that changes files under `infra/main/`.
-2. **Plan:** `tofu plan` with a read-only role; the plan is encrypted.
+2. **Plan:** `tofu plan` with a read-only role. The plan is encrypted.
 3. **Approval:** a person reads the plan and approves or rejects it.
 4. **Apply:** `tofu apply` runs exactly the approved plan.
 

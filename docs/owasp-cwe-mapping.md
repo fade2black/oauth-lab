@@ -38,16 +38,16 @@ mapped.
 
 | OWASP Top 10 (2021) | Items | Controls that hold it |
 |---|---|---|
-| A01 Broken Access Control | Bugs 6, 7, 8 | `authorize!` and the grants table, `state` bound to the session; authorization and login tests; PT-1 to PT-3 and PT-8 |
-| A02 Cryptographic Failures | Bugs 4, 5, 16; TLS-1 | Fixed-algorithm JWT, `secure_compare`, `force_ssl`, the restricted TLS policy; PT-4 |
-| A03 Injection | Bugs 1, 3 | Bound parameters, the Markdown allowlist and the CSP; PT-5, PT-6 |
-| A04 Insecure Design | PT-9 | The threat model and the manual pentest; `no-store` for logged-in pages |
-| A05 Security Misconfiguration | Bugs 10, 12, 14; TLS-2 | Secrets Manager, a non-root container, least-privilege IAM, the CAA record |
+| A01 Broken Access Control | Bugs 6, 7, 8 | `authorize!` and the grants table, `state` bound to the session, authorization and login tests, PT-1 to PT-3 and PT-8 |
+| A02 Cryptographic Failures | Bugs 4, 5, 16, TLS-1 | Fixed-algorithm JWT, `secure_compare`, `force_ssl`, the restricted TLS policy, PT-4 |
+| A03 Injection | Bugs 1, 3 | Bound parameters, the Markdown allowlist and the CSP, PT-5, PT-6 |
+| A04 Insecure Design | PT-9 | The threat model and the manual pentest, `no-store` for logged-in pages |
+| A05 Security Misconfiguration | Bugs 10, 12, 14, TLS-2 | Secrets Manager, a non-root container, least-privilege IAM, the CAA record |
 | A06 Vulnerable and Outdated Components | Bugs 11, 15 | bundler-audit on every push and daily, Dependabot weekly |
 | A07 Identification and Authentication Failures | Bug 9 | Cognito with PKCE, `sub` and `iss` identity, betterleaks |
 | A08 Software and Data Integrity Failures | Bug 13 | Pinned tools with checksums, a pinned base image, approved infrastructure plans |
-| A09 Security Logging and Monitoring Failures | No bug | CloudWatch alarms on failed logins, 401, 403, and 5xx, CloudTrail; tested with a forced alarm |
-| A10 Server-Side Request Forgery | Bug 2 | `SsrfFilter` with address checks, and no task role; PT-7 |
+| A09 Security Logging and Monitoring Failures | No bug | CloudWatch alarms on failed logins, 401, 403, and 5xx, CloudTrail, tested with a forced alarm |
+| A10 Server-Side Request Forgery | Bug 2 | `SsrfFilter` with address checks, and no task role, PT-7 |
 
 ## What the mapping shows
 

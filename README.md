@@ -11,7 +11,7 @@ pages. It runs on AWS at `https://litepress.bayram.link`.
 
 > **Deploying it yourself?** The code uses the author's own domain
 > (`bayram.link`), Cognito login prefix, and GitHub repository. Replace them
-> with your own first; [`infra/README.md`](infra/README.md#before-you-start-replace-the-authors-settings)
+> with your own first. [`infra/README.md`](infra/README.md#before-you-start-replace-the-authors-settings)
 > lists every place.
 
 ## Purpose
@@ -29,7 +29,7 @@ addresses and what in this repository addresses it.
 | Secrets get committed to repositories. | `betterleaks` scans every push and the git history, production secrets live only in AWS Secrets Manager, API client secrets are stored as hashes. |
 | Dependencies have known vulnerabilities. | `bundler-audit` checks the gems on every push and every day, `Trivy` checks the infrastructure code and the `Dockerfile`, Dependabot proposes updates weekly. |
 | Security problems are found late. | `Brakeman`, `Semgrep` with project-specific rules, and the tests run on every push, so a problem fails the change before it is merged or released. |
-| Deployments are inconsistent. | All `AWS` resources are `OpenTofu` code; the app is released only by a pipeline, and infrastructure changes need a person's approval. |
+| Deployments are inconsistent. | All `AWS` resources are `OpenTofu` code. The app is released only by a pipeline, and infrastructure changes need a person's approval. |
 | There are no security standards. | The security requirements, the developer guidance, and the secure development policy state the rules, and each rule is backed by a check. |
 | Findings have no clear process. | Every finding becomes a `GitHub` issue with a severity and a deadline, and is fixed and retested or accepted with a reason and an expiry date. |
 
@@ -106,7 +106,7 @@ made.
   `docs/security-requirements.md`.
 - Admins manage users' roles and the API clients.
 - Machines read posts through a JSON API with the OAuth 2.0
-  client-credentials grant; the endpoints are described in
+  client-credentials grant. The endpoints are described in
   `docs/application-overview.md` (section "JSON API for machines").
 
 ## Technology
@@ -120,7 +120,7 @@ Docker container on Amazon ECS on Fargate, with Amazon RDS for PostgreSQL.
 2. Run `bin/setup --skip-server` to install the gems and create the
    database.
 3. Login needs a Cognito user pool, which `infra/main/` creates (see
-   below); it already allows `http://localhost:3000` as a callback URL. Put
+   below). It already allows `http://localhost:3000` as a callback URL. Put
    the pool's settings into the development credentials with
    `bin/rails credentials:edit`:
    ```yaml
@@ -142,7 +142,7 @@ Docker container on Amazon ECS on Fargate, with Amazon RDS for PostgreSQL.
   warnings allowed), the tests, and the seeds.
 - `betterleaks git . --redact --log-opts=HEAD` scans the current branch's
   history for secrets (install it with `brew install betterleaks`, version
-  1.10.1). Run it before you push; GitHub Actions runs the same scan on every
+  1.10.1). Run it before you push. GitHub Actions runs the same scan on every
   push. Known false positives (the throwaway test-database password) are
   listed in `.betterleaksignore`.
 - `trivy config --skip-check-update --severity HIGH,CRITICAL --exit-code 1 .`
@@ -151,7 +151,7 @@ Docker container on Amazon ECS on Fargate, with Amazon RDS for PostgreSQL.
   scan on every push and fails on a HIGH or CRITICAL finding. Accepted
   findings carry an inline `#trivy:ignore:<rule>:exp:<date>` comment, with
   the reason, directly above their resource. MEDIUM and LOW findings do not
-  block this demo; the full scan at every level is kept in
+  block this demo. The full scan at every level is kept in
   `evidence/trivy-baseline-full.txt`. In production, every finding at every
   level must be fixed or accepted with a reason, and the gate should fail on
   MEDIUM too.
@@ -160,7 +160,7 @@ Docker container on Amazon ECS on Fargate, with Amazon RDS for PostgreSQL.
   `brew install semgrep`, version 1.187.0). `.semgrep/p-ruby.yml` is a
   committed copy of the registry pack `p/ruby`, updated only on purpose so
   results are reproducible. The other files are our own rules, each with a
-  test file of the same name; `semgrep test .semgrep/` checks them, and
+  test file of the same name. `semgrep test .semgrep/` checks them, and
   `--exclude .semgrep` keeps the scan from flagging those test files.
   Accepted findings carry a reason comment and then `# nosemgrep: <rule id>`
   on the line above the code.

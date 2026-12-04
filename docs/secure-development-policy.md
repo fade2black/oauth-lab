@@ -2,15 +2,15 @@
 
 This policy applies to everyone who changes Litepress: its code, its
 dependencies, its container image, and its AWS infrastructure code. "Must"
-is a rule; "should" is the expected practice.
+is a rule. "should" is the expected practice.
 
 ## 1. Pull request reviews
 
-- Every change reaches `baseline` through a pull request; nobody pushes to
+- Every change reaches `baseline` through a pull request. Nobody pushes to
   `baseline` directly.
 - A pull request must be approved by one person other than its author.
-- The reviewer must check the pre-merge list in `docs/developer-guidance.md`;
-  changes to authorization, login, the API token code, the importer, the
+- The reviewer must check the pre-merge list in `docs/developer-guidance.md`.
+  Changes to authorization, login, the API token code, the importer, the
   Markdown helper, or `infra/` must be reviewed by someone who knows that
   area.
 
@@ -18,7 +18,7 @@ is a rule; "should" is the expected practice.
 
 - Gems, GitHub Actions, the base image, and every downloaded tool must be
   pinned (`Gemfile.lock`, a commit SHA, a version, or a SHA-256 checksum).
-- Dependabot opens update pull requests weekly; they follow the same review
+- Dependabot opens update pull requests weekly. They follow the same review
   and gate rules as any other change, and a major version also needs its
   release notes read.
 - A new dependency needs a reason in the pull request, and should be
@@ -29,7 +29,7 @@ is a rule; "should" is the expected practice.
 - No secret may ever be committed, in code, configuration, tests, or
   infrastructure code.
 - Production secrets live only in AWS Secrets Manager and reach the app
-  through the ECS `secrets` setting; development secrets live in the Rails
+  through the ECS `secrets` setting. Development secrets live in the Rails
   encrypted credentials.
 - API client secrets are stored only as hashes and shown once.
 - A secret that was committed or exposed must be rotated at once, even if
@@ -38,7 +38,7 @@ is a rule; "should" is the expected practice.
 ## 4. Security testing expectations
 
 - All four GitHub Actions jobs (checks and tests, secrets, Trivy, Semgrep)
-  must be green before a merge; they also run every day at 06:00 UTC.
+  must be green before a merge. They also run every day at 06:00 UTC.
 - Every security fix must come with a test that fails without the fix.
 - New code that handles permissions, user input turned into SQL or HTML,
   outbound requests, secrets, or tokens must have tests for the attack, not

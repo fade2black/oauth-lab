@@ -19,7 +19,7 @@ pull request is the record. Everything else gets an issue.
 
 ## Severity and deadlines
 
-The tool's own severity is the starting point; the person triaging may
+The tool's own severity is the starting point. The person triaging may
 raise or lower it, and writes down why.
 
 | Severity | Meaning in this app | Fix within |
@@ -28,7 +28,7 @@ raise or lower it, and writes down why.
 | High | A logged-in user can break the permission rules, or a secret is exposed. | 7 days |
 | Medium | An attack needs unusual conditions, or the finding weakens a defence without breaking it. | 30 days |
 | Low | Hardening: no direct attack, but a better setting exists. | The next planned change |
-| Info | Nothing to fix; recorded so the decision is visible. | No deadline |
+| Info | Nothing to fix. Recorded so the decision is visible. | No deadline |
 
 The deadline counts from the moment the finding is reported, not from
 triage.
@@ -49,7 +49,7 @@ triage.
 4. **Retest.** The same check that found the problem is run again and shows
    it gone.
 5. **Close.** A fixed issue is closed as "completed" with the fix commit and
-   the retest; an accepted one as "not planned" with the reason.
+   the retest. An accepted one as "not planned" with the reason.
 
 ## Worked examples
 
@@ -57,14 +57,14 @@ triage.
 |---|---|---|
 | PT-9, logged-in pages stay in the browser cache (issue #8, Low) | Manual pentest, 2026-12-02 | Recorded, fixed with `no-store` and a test that fails without it (commit `bd4a3f9`), retested after deploy, closed as completed on the same day. |
 | TLS-1, CBC ciphers in TLS 1.2 (issue #6, Low) | testssl.sh, 2026-12-02 | Fixed by switching the AWS policy (commit `f7a0f5d`), deployed through the approved infrastructure plan, retested with testssl.sh, and closed. |
-| TLS-3, no OCSP stapling (issue #9, Info) | testssl.sh, 2026-12-02 | Accepted, because the AWS load balancer cannot staple; closed as not planned with that reason. |
-| `check-unscoped-find` in `comments_controller.rb` | Semgrep `p/ruby`, 2026-11-27 | Triaged as a false positive, because each action calls `authorize!` and tests prove it; suppressed on its line with the reason. |
-| `websocket-driver` 0.8.2 (GHSA-pf93-24xc-xgxc, Critical) | bundler-audit in CI, 2026-11-30 | The advisory appeared after the laptop's last update; the gate went red, the gem was upgraded to 0.9.1 in the same change, and the next run was green. |
+| TLS-3, no OCSP stapling (issue #9, Info) | testssl.sh, 2026-12-02 | Accepted, because the AWS load balancer cannot staple. Closed as not planned with that reason. |
+| `check-unscoped-find` in `comments_controller.rb` | Semgrep `p/ruby`, 2026-11-27 | Triaged as a false positive, because each action calls `authorize!` and tests prove it. Suppressed on its line with the reason. |
+| `websocket-driver` 0.8.2 (GHSA-pf93-24xc-xgxc, Critical) | bundler-audit in CI, 2026-11-30 | The advisory appeared after the laptop's last update. The gate went red, the gem was upgraded to 0.9.1 in the same change, and the next run was green. |
 
 ## Review
 
 Once a month, and before each release, the open `finding` issues and the
 accepted findings are reviewed: an issue past its deadline is raised to
 the owner, and an acceptance that has expired, or whose reason no longer
-holds, is reopened. In this demo one developer owns every finding; in a
+holds, is reopened. In this demo one developer owns every finding. In a
 team each issue is assigned to the owner of the affected code.

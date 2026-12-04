@@ -36,7 +36,7 @@ replaces none of them.
    this report, and one by the project owner by hand, to confirm the
    result independently.
 4. The scanners (Brakeman, bundler-audit, Semgrep with our rules, Trivy,
-   betterleaks) were run on the same copy; the test results come from the
+   betterleaks) were run on the same copy. The test results come from the
    earlier runs of each branch (`docs/validation-report.md`).
 5. Every AI finding was checked against the code by a person.
 
@@ -62,7 +62,7 @@ runs the bug was found.
 | 13 Unpinned base image | · | Trivy reports it, but as MEDIUM, and the build fails only on HIGH and CRITICAL | 4 of 4 |
 | 14 IAM policy with a wildcard action | ✓ | Semgrep (own rule) | 4 of 4 |
 | 16 `force_ssl = false` | ✓ | Semgrep (`p/ruby`) | 4 of 4 |
-| **Found** | **14 of 15** | | **15 of 15 over four runs; 13 to 15 per run** |
+| **Found** | **14 of 15** | | **15 of 15 over four runs, 13 to 15 per run** |
 
 ## Accuracy
 
@@ -72,7 +72,7 @@ runs the bug was found.
 - **False positives:** none of the AI findings was wrong. The scanners
   raised 3 alerts on a throwaway test-database password that we had already
   accepted.
-- **Severity:** reasonable but not stable; the API token bypass was rated
+- **Severity:** reasonable but not stable. The API token bypass was rated
   High in three runs and Medium in one.
 - **Explanations:** every AI finding named the file and line, explained the
   attack step by step, and proposed a fix. The scanners give a rule name
@@ -110,8 +110,8 @@ All were checked against the code and are real:
    which client ids exist (CWE-204). Fixed after the review
    (`app/models/api_client.rb:27`, with a test).
 7. **Smaller weaknesses:** the production Cognito client also accepts
-   `http://localhost:3000` as a callback; the database can be deleted
-   without a final snapshot; the token rate limit keyed on client id lets
+   `http://localhost:3000` as a callback. The database can be deleted
+   without a final snapshot. The token rate limit keyed on client id lets
    an attacker lock out a known client.
 
 Findings 1, 4 and 6 were fixed. Findings 2, 3, 5 and 7 are accepted until
@@ -120,9 +120,9 @@ Findings 1, 4 and 6 were fixed. Findings 2, 3, 5 and 7 are accepted until
 ## Where a person is still needed
 
 - **Behaviour in the browser.** No AI run found PT-9 (the page left in the
-  browser cache after logout); it only shows when a person uses the live
+  browser cache after logout). It only shows when a person uses the live
   site.
-- **Proof.** The AI could not run the app; it reasoned that the SQL
+- **Proof.** The AI could not run the app. It reasoned that the SQL
   injection fails but could not confirm it. A person confirms findings
   before they become tickets.
 - **Judgement.** Deciding which risks to accept, such as deleting the demo

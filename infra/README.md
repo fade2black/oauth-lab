@@ -14,10 +14,10 @@ values before running anything:
 |---|---|---|
 | The app's domain name, `litepress.bayram.link` | `infra/main/dns.tf:8`, `config/environments/production.rb:63`, `:68`, `:69` | A name under your own domain, for example `litepress.example.com`. |
 | The hosted zone, `bayram.link` | `infra/main/dns.tf:14` | Your domain's hosted zone in Route 53. |
-| The Cognito login prefix, `litepress-bayram` | `infra/main/cognito.tf:81` | Any unused prefix; it must be unique across all AWS customers in the region. |
+| The Cognito login prefix, `litepress-bayram` | `infra/main/cognito.tf:81` | Any unused prefix. It must be unique across all AWS customers in the region. |
 | The GitHub repository, `fade2black/oauth-lab` | The `github_repository` default in `infra/main/pipeline.tf:23` and `infra/pipeline/pipeline.tf:30` | Your fork, as `owner/name`. |
 
-The state bucket name and the alert email are not in the code; the steps
+The state bucket name and the alert email are not in the code. The steps
 below pass them as variables.
 
 ## Background for readers new to OpenTofu
@@ -53,7 +53,7 @@ change different things:
   repository, and tells the existing ECS service to run it. The VPC, the
   database and Cognito stay untouched.
 
-The infrastructure pipeline builds the house; the app pipeline moves new
+The infrastructure pipeline builds the house. The app pipeline moves new
 furniture into it.
 
 Both pipelines write the ECS task definition, which describes the container
@@ -70,14 +70,14 @@ parameter `/litepress/image-tag`:
 
 One rule follows: do not leave an infrastructure plan waiting for approval
 while the app pipeline deploys new code. The plan reads the image tag when it
-is made; approving it later would run the image tag from that moment until
+is made. Approving it later would run the image tag from that moment until
 the next app deploy.
 
 ## Requirements
 
 - OpenTofu 1.13.
 - An AWS CLI login with administrator rights. The AWS provider reads the
-  credentials from `~/.aws/`; they never appear in the code.
+  credentials from `~/.aws/`. They never appear in the code.
 - Your domain's hosted zone already in Route 53 (see "Before you start").
 - The alerts email address, which is not stored in the code. Set it once per
   terminal before running `pipeline/` or `main/`:
@@ -90,7 +90,7 @@ Every folder is run with the same three commands:
 
 ```
 tofu init                    # download the AWS provider (and connect to the state bucket)
-tofu plan -out=<name>.tfplan # show what would be created; changes nothing
+tofu plan -out=<name>.tfplan # show what would be created. Changes nothing
 tofu apply <name>.tfplan     # create exactly what the plan showed
 ```
 
@@ -98,7 +98,7 @@ tofu apply <name>.tfplan     # create exactly what the plan showed
 
 `bootstrap.tf` creates:
 
-- a KMS key, rotated yearly, with the alias `alias/litepress-tofu-state`;
+- a KMS key, rotated yearly, with the alias `alias/litepress-tofu-state`.
 - an S3 bucket, `litepress-tofu-state-59376934`, that is private, encrypted with that
   key, versioned (old states are kept 90 days for recovery), reachable only
   over TLS, and protected against deletion by OpenTofu.
@@ -118,14 +118,14 @@ tofu apply bootstrap.tfplan
 The bucket can't hold the state of the code that creates it, so bootstrap's
 own state stays in a local `terraform.tfstate`. It holds no secrets, only the
 ids of the bucket and the key. If it is lost, the bucket and key keep
-working; they can be brought back under OpenTofu with `tofu import`.
+working. They can be brought back under OpenTofu with `tofu import`.
 
 ## Step 2: pipeline/
 
 `pipeline.tf` creates:
 
 - **the GitHub connection** (AWS CodeConnections) to the repository, used by
-  both pipelines;
+  both pipelines.
 - **the pipeline `litepress-infra`.** A push to the branch that changes files
   under `main/` starts it:
   1. **Source:** CodePipeline fetches the commit from GitHub.
@@ -133,15 +133,15 @@ working; they can be brought back under OpenTofu with `tofu import`.
      encrypts with the state's KMS key. It plans with `-refresh=false`:
      a refresh re-reads every secret value, which the read-only plan role is
      not allowed to do. So the pipeline does not notice changes made by hand
-     in the console; a `tofu plan` run from the laptop shows them.
+     in the console. A `tofu plan` run from the laptop shows them.
   3. **Approval:** a person reads the plan in the log of the CodeBuild
      project `litepress-infra-plan` and approves or rejects it in the
      console.
   4. **Apply:** CodeBuild runs `tofu apply` on exactly the approved plan.
 - **two CodeBuild projects and their IAM roles:** `litepress-infra-plan`
-  runs with a read-only role; `litepress-infra-apply` runs with
+  runs with a read-only role. `litepress-infra-apply` runs with
   `PowerUserAccess` (everything except IAM) and may manage only IAM roles
-  named `litepress-*`;
+  named `litepress-*`.
 - **an artifact bucket** for passing the source and the plan between stages,
   and a CloudWatch log group for the build logs.
 
@@ -158,7 +158,7 @@ If the repository or branch differs, change `github_repository` or
 `github_branch` in `pipeline/pipeline.tf` and `main/pipeline.tf`.
 
 Push all your commits first. A new pipeline runs once by itself, on the
-code that is on GitHub at that moment; if GitHub holds older code, that run
+code that is on GitHub at that moment. If GitHub holds older code, that run
 would plan the older infrastructure.
 
 ```
@@ -172,7 +172,7 @@ Then approve the GitHub connection once: in the AWS console, open
 **Developer Tools > Settings > Connections**, select `litepress-github`, and
 choose **Update pending connection**. When GitHub asks which installation of
 the AWS Connector app to use, choose the one on the account that owns the
-repository; with another account's installation, the pipelines fail with
+repository. With another account's installation, the pipelines fail with
 "No Branch found". The GitHub login needs a person, so OpenTofu cannot do
 this step.
 
@@ -207,7 +207,7 @@ tofu apply main.tfplan
 
 After the first apply, an administrator does one thing once:
 **confirm the alerts subscription.** AWS emails a confirmation link to the
-alerts address; alerts arrive only after it is clicked. To check that the
+alerts address. Alerts arrive only after it is clicked. To check that the
 encrypted topic delivers alarms, force one alarm into the alarm state and
 wait for the email (the alarm returns to normal at its next evaluation):
 
@@ -221,7 +221,7 @@ No email means the KMS key policy does not let CloudWatch use the key.
 No secret has to be stored by hand: OpenTofu generates or copies every
 secret the app needs (see `main/secrets.tf`), and production needs no Rails
 master key. The app pipeline runs once by itself when it is created and
-deploys the first image; until that image exists, ECS keeps retrying to
+deploys the first image. Until that image exists, ECS keeps retrying to
 start the container.
 
 No user has to be created by hand either. Anyone can sign up on Cognito's
@@ -254,7 +254,7 @@ pages.
 
 `tofu output` prints the app URL, the Cognito issuer, client id and login
 page, the ECR repository URL, and the ARN of the database password secret.
-The Cognito client secret is hidden; `tofu output -raw cognito_client_secret`
+The Cognito client secret is hidden. `tofu output -raw cognito_client_secret`
 prints it for copying into the development credentials. In production the
 container reads all four Cognito values from the `litepress/cognito` secret,
 and when the user pool is recreated, ECS restarts the containers so they read
@@ -303,7 +303,7 @@ After a new apply of `main/`, repeat the three one-time steps above.
 
 ## Rules
 
-- Never change these resources by hand in the AWS console; change the code
+- Never change these resources by hand in the AWS console. Change the code
   and apply it.
 - Never commit `terraform.tfstate`, `*.tfplan` or `.terraform/`.
 - Always commit `.terraform.lock.hcl`: it pins each provider's version and

@@ -10,12 +10,12 @@ Each entry says what happened, what was decided, and why.
 
 ### 18 Nov · Default-deny authorization
 - **What happened:** Each controller had its own hand-written permission checks.
-- **Decision:** One grants table (`<role, action, resource, scope>`) and one `authorize!` check; anything not listed is denied with 403 and logged.
+- **Decision:** One grants table (`<role, action, resource, scope>`) and one `authorize!` check. Anything not listed is denied with 403 and logged.
 - **Why:** One source of truth is easier to test and review. The switch closed two real gaps: any user could create posts, and editors could not edit published posts.
 
 ### 18 Nov · Machine API tokens
 - **What happened:** API clients needed to log in without a person.
-- **Decision:** Client-credentials grant with 15-minute RS256 tokens; secrets stored as SHA-256 hashes and compared in constant time; the verifier accepts only RS256; the token endpoint is rate-limited.
+- **Decision:** Client-credentials grant with 15-minute RS256 tokens. Secrets stored as SHA-256 hashes and compared in constant time. The verifier accepts only RS256. The token endpoint is rate-limited.
 - **Why:** These block the classic token attacks (`alg:none`, RS256-to-HS256 confusion, secret theft from the database, brute force), and the tests prove each one fails.
 
 ### 18 Nov · Admin safety rules
@@ -26,12 +26,12 @@ Each entry says what happened, what was decided, and why.
 ### 18 Nov · Vulnerable Puma
 - **What happened:** `bundler-audit` found seven advisories, mostly denial of service, in Puma 8.0.2, the web server.
 - **Decision:** Upgrade to Puma 8.1.2 before tagging the baseline.
-- **Why:** No test or code scan could see this; the gem was safe when added and became vulnerable later. Only a dependency scan catches that.
+- **Why:** No test or code scan could see this. The gem was safe when added and became vulnerable later. Only a dependency scan catches that.
 
 ### 18 Nov · Reading the code against the requirements
 - **What happened:** A side-by-side review found three gaps that every test passed: commenting on another user's draft, a weak rate-limit key, and login secrets that lived 60 minutes instead of 10.
 - **Decision:** Fix each one with a test that failed first.
-- **Why:** Tests check what the code was written for, not the full requirement; a manual review finds the rest.
+- **Why:** Tests check what the code was written for, not the full requirement. A manual review finds the rest.
 
 ### 19 Nov · OpenTofu for all infrastructure
 - **What happened:** The AWS deployment needed to be repeatable and reviewable.
@@ -45,13 +45,13 @@ Each entry says what happened, what was decided, and why.
 
 ### 20 Nov · Every secret in Secrets Manager
 - **What happened:** Production used the Rails master key, which unlocks every secret at once.
-- **Decision:** Four separate secrets in Secrets Manager; two are generated so they never enter the OpenTofu state.
+- **Decision:** Four separate secrets in Secrets Manager. Two are generated so they never enter the OpenTofu state.
 - **Why:** Each secret gets its own permission, audit trail, and rotation. The cost: the read-only plan role cannot read secrets, so it plans with `-refresh=false`.
 
 ### 20 Nov · Two pipelines wrote the same task definition
 - **What happened:** A rule (`ignore_changes`) silenced one pipeline's changes, and a Cognito change took the app down.
 - **Decision:** The app pipeline owns the image tag, OpenTofu owns everything else.
-- **Why:** Each field needs exactly one owner; silencing a writer hides the conflict until it breaks something.
+- **Why:** Each field needs exactly one owner. Silencing a writer hides the conflict until it breaks something.
 
 ### 23 Nov · SSRF guard with `ssrf_filter`
 - **What happened:** The "import from URL" feature fetches any URL an author gives, the classic SSRF entry point.
@@ -60,7 +60,7 @@ Each entry says what happened, what was decided, and why.
 
 ### 23 Nov · Markdown in two layers
 - **What happened:** Post and comment bodies are rendered as HTML, the classic stored-XSS path.
-- **Decision:** `redcarpet` escapes typed HTML, then `Sanitize` keeps an allowlist; the Content Security Policy is a third layer.
+- **Decision:** `redcarpet` escapes typed HTML, then `Sanitize` keeps an allowlist. The Content Security Policy is a third layer.
 - **Why:** A bug in one layer is caught by the next. Brakeman gives no warning on the one `html_safe`, so the tests are the real guard.
 
 ### 23 Nov · Semgrep next to Brakeman
@@ -80,7 +80,7 @@ Each entry says what happened, what was decided, and why.
 
 ### 23 Nov · Check every branch, deploy only one
 - **What happened:** The AWS pipeline deploys whatever passes, so a bug branch the checks miss would go live.
-- **Decision:** GitHub Actions checks every branch and never deploys; AWS deploys only `baseline`.
+- **Decision:** GitHub Actions checks every branch and never deploys. AWS deploys only `baseline`.
 - **Why:** Bugs are tested without going live and without paying for AWS.
 
 ### 25 Nov · betterleaks as the secret scanner
@@ -91,11 +91,11 @@ Each entry says what happened, what was decided, and why.
 ### 25 Nov · Trivy as the infrastructure scanner
 - **What happened:** Nothing scanned the OpenTofu code or the `Dockerfile`.
 - **Decision:** Trivy 0.76.2, pinned with a checksum and run with `--skip-check-update`, failing on HIGH and CRITICAL.
-- **Why:** Trivy and KICS were both hit by a supply-chain attack in 2026, so the binary and its rules are pinned; the same commit always gives the same result.
+- **Why:** Trivy and KICS were both hit by a supply-chain attack in 2026, so the binary and its rules are pinned. The same commit always gives the same result.
 
 ### 26 Nov · Trivy triage
 - **What happened:** The first scan found 1 CRITICAL and 6 HIGH findings, so the gate would be red on the clean baseline.
-- **Decision:** Two fixed with KMS keys; five accepted with inline ignores that name the rule, give the reason, and expire on 2027-06-01.
+- **Decision:** Two fixed with KMS keys. Five accepted with inline ignores that name the rule, give the reason, and expire on 2027-06-01.
 - **Why:** A rule-wide ignore would hide every future unencrypted bucket (tested). Trap avoided: the AWS-managed SNS key silences the finding but breaks the alarms.
 
 ### 26 Nov · Gate threshold
@@ -116,7 +116,7 @@ Each entry says what happened, what was decided, and why.
 ### 30 Nov · Vulnerable websocket-driver
 - **What happened:** The first run of the split CI failed at `bundler-audit`: a Critical advisory (GHSA-pf93-24xc-xgxc, message corruption and denial of service) for `websocket-driver` 0.8.2, which Rails' Action Cable pulls in. The same check passed on the laptop.
 - **Decision:** Upgrade to 0.9.1, which also raises `websocket-extensions` to 0.3.0.
-- **Why:** The laptop used a 13-day-old copy of the advisory database, while CI downloads a fresh one on every run. A local pass proves little; the CI gate is the source of truth.
+- **Why:** The laptop used a 13-day-old copy of the advisory database, while CI downloads a fresh one on every run. A local pass proves little. The CI gate is the source of truth.
 
 ### 30 Nov · One CI job per scanner, plus a daily run
 - **What happened:** betterleaks and Trivy ran as steps inside the Ruby test job, although neither needs Ruby or the database, and Semgrep needs Python, which that container lacks.
@@ -125,53 +125,53 @@ Each entry says what happened, what was decided, and why.
 
 ### 30 Nov · Semgrep rules: a committed copy and our own rules
 - **What happened:** `p/ruby` changes whenever its maintainers update it, and it has no rule for `==` on secrets, unsafe `JWT.decode`, or IAM wildcards (Trivy's own IAM rule is deprecated).
-- **Decision:** Commit a copy of `p/ruby`; write three custom rules, each with a test file that `semgrep test` checks in CI; no exclusions inside the rules, only a `nosemgrep` with the reason on the accepted line.
-- **Why:** The same commit gives the same result; a false positive costs a minute, a missed bug a breach; and a rule test proves the rule still sees what it should.
+- **Decision:** Commit a copy of `p/ruby`. Write three custom rules, each with a test file that `semgrep test` checks in CI. No exclusions inside the rules, only a `nosemgrep` with the reason on the accepted line.
+- **Why:** The same commit gives the same result. A false positive costs a minute, a missed bug a breach. And a rule test proves the rule still sees what it should.
 
 ### 30 Nov · Host allowlist
 - **What happened:** Production accepted any `Host` header, and Rails builds redirect URLs from it.
 - **Decision:** `config.hosts` allows only `litepress.bayram.link`, with an exception for `/up`, the load balancer's health check.
-- **Why:** It closes the whole class of Host header injection for one line; without the `/up` exception every health check gets a 403 and the site goes down.
+- **Why:** It closes the whole class of Host header injection for one line. Without the `/up` exception every health check gets a 403 and the site goes down.
 
 ### 01 Dec · Re-run of the bug branches and a fourth rule
-- **What happened:** Scanning all 14 bug branches with Semgrep, Trivy, and betterleaks: the custom rules catch bugs 4, 5, and 14; `p/ruby` catches none (it misses the SQL injection, whose input comes through a local variable); bug 10, a plain-text `SECRET_KEY_BASE` in the task definition, was still missed by everything.
+- **What happened:** Scanning all 14 bug branches with Semgrep, Trivy, and betterleaks: the custom rules catch bugs 4, 5, and 14. `p/ruby` catches none (it misses the SQL injection, whose input comes through a local variable). Bug 10, a plain-text `SECRET_KEY_BASE` in the task definition, was still missed by everything.
 - **Decision:** Add a Semgrep rule that flags a secret-like name with a plain value (ECS `environment`, CodeBuild variables) or a `valueFrom` that is not an ARN, instead of a betterleaks regex.
 - **Why:** It checks the block, not the value, so it also catches a secret set from a variable, and it keeps all custom rules in one folder with one test convention.
 
 ### 01 Dec · A bug for the generic Semgrep pack
 - **What happened:** `p/ruby` caught none of bugs 1 to 14. On copies of `baseline`, `force_ssl = false` and MD5 were caught only by `p/ruby`, `VERIFY_NONE` by it and Brakeman, and a CSRF opt-out by nothing.
-- **Decision:** Seed bug 16, `force_ssl = false`; leave CSRF opt-outs to code review.
-- **Why:** It shows what the pack adds that no other tool does; CSRF protection is on by default in Rails and the app never turns it off.
+- **Decision:** Seed bug 16, `force_ssl = false`. Leave CSRF opt-outs to code review.
+- **Why:** It shows what the pack adds that no other tool does. CSRF protection is on by default in Rails and the app never turns it off.
 
 ### 01 Dec · Documents that promised more than the code
 - **What happened:** Checking the documents against the code found Dependabot promised (DEP-3) but never configured, and Cognito MFA described as enforced while `cognito.tf:40` makes it optional.
-- **Decision:** Add `.github/dependabot.yml` (gems, actions, base image, weekly); keep MFA optional in the demo and state that production must require it.
+- **Decision:** Add `.github/dependabot.yml` (gems, actions, base image, weekly). Keep MFA optional in the demo and state that production must require it.
 - **Why:** A control that exists only on paper gives false confidence, and no scanner compares documents with code.
 
 ### 01 Dec · First Dependabot round
 - **What happened:** Dependabot opened five pull requests. jwt 3.3.2 broke two attack tests: the gem now refuses to sign an HS256 token with a public key, so the tests could no longer build the forged token. Puma 8.1.3 fixed five advisories, one of them log injection, which the daily `bundler-audit` run had not reported.
-- **Decision:** Build the forged tokens by hand in the tests (`test/support/forged_token.rb`), check that they are real HS256 tokens, then rebase and merge; merge Puma at once.
-- **Why:** An attacker never uses our gem, so the tests must not depend on it; and an update is merged only when all four jobs are green on it.
+- **Decision:** Build the forged tokens by hand in the tests (`test/support/forged_token.rb`), check that they are real HS256 tokens, then rebase and merge. Merge Puma at once.
+- **Why:** An attacker never uses our gem, so the tests must not depend on it. And an update is merged only when all four jobs are green on it.
 
 ### 02 Dec · A red gate nobody looked at
-- **What happened:** Commenting out the only line of `config/bundler-audit.yml` left a file with no YAML document, which bundler-audit 0.9.3 refuses. GitHub Actions went red within 6 minutes (push on 1 Dec) and again in the daily run, but nobody looked; the failure surfaced only when the AWS pipeline stopped the deploy, about 20 hours later.
-- **Decision:** Write `ignore: []`; watch the GitHub notification for failed runs.
-- **Why:** A gate only helps if someone reads it; without branch protection a red check does not stop a push.
+- **What happened:** Commenting out the only line of `config/bundler-audit.yml` left a file with no YAML document, which bundler-audit 0.9.3 refuses. GitHub Actions went red within 6 minutes (push on 1 Dec) and again in the daily run, but nobody looked. The failure surfaced only when the AWS pipeline stopped the deploy, about 20 hours later.
+- **Decision:** Write `ignore: []`. Watch the GitHub notification for failed runs.
+- **Why:** A gate only helps if someone reads it. Without branch protection a red check does not stop a push.
 
 ### 02 Dec · TLS check from outside
-- **What happened:** testssl.sh gave grade A+ but found CBC ciphers in TLS 1.2 (LUCKY13) and no DNS CAA record; three more notes (no OCSP stapling, no post-quantum key exchange, SHA-1 signatures) come from what the AWS load balancer supports.
-- **Decision:** Switch to the restricted policy `ELBSecurityPolicy-TLS13-1-2-Res-2021-06` and add a CAA record for `amazon.com`; accept the other three.
+- **What happened:** testssl.sh gave grade A+ but found CBC ciphers in TLS 1.2 (LUCKY13) and no DNS CAA record. Three more notes (no OCSP stapling, no post-quantum key exchange, SHA-1 signatures) come from what the AWS load balancer supports.
+- **Decision:** Switch to the restricted policy `ELBSecurityPolicy-TLS13-1-2-Res-2021-06` and add a CAA record for `amazon.com`. Accept the other three.
 - **Why:** Both fixes are one change each and cost only Internet Explorer 11 on old Windows.
 
 ### 02 Dec · Logged-in pages stayed in the browser cache
 - **What happened:** In the manual pentest, Back after logout still showed the last page as logged in. Rails' default `Cache-Control: private, max-age=0, must-revalidate` lets the browser keep the page (CWE-525). No scanner reported it.
 - **Decision:** Send `no-store` to logged-in users only, with a test that fails without it.
-- **Why:** On a shared computer the next person could read drafts or admin pages; anonymous pages can still be cached.
+- **Why:** On a shared computer the next person could read drafts or admin pages. Anonymous pages can still be cached.
 
 ### 02 Dec · AI review against tools and tests
-- **What happened:** On one merged copy with all 15 bugs, tools plus tests found 14 (missed bug 13); four blind AI runs found 13 to 15 each (bug 5 missed in three). The AI also found that bug 1 is a syntax error, the master database user, tag-pinned actions, an ignored lock file, and an admin-capable infra role.
+- **What happened:** On one merged copy with all 15 bugs, tools plus tests found 14 (missed bug 13). Four blind AI runs found 13 to 15 each (bug 5 missed in three). The AI also found that bug 1 is a syntax error, the master database user, tag-pinned actions, an ignored lock file, and an admin-capable infra role.
 - **Decision:** Use AI as an extra reviewer, run twice, every finding checked by a person.
-- **Why:** Each side missed a different bug; neither found PT-9.
+- **Why:** Each side missed a different bug. Neither found PT-9.
 
 ## A crash that told attackers which client ids exist
 

@@ -1,8 +1,5 @@
 # Security Requirements - Litepress
 
-**Sections**: Authentication, Authorization, Secrets management, Logging,
-Monitoring, Dependency management, Deployment.
-
 ## Authorization (RBAC)
 
 ### Model
@@ -19,10 +16,11 @@ A user holds **one or more roles** and is allowed an action if *any* of their
 roles has a matching grant, so their permissions are the union of their roles'
 grants. Combining roles never creates a permission that none of the roles holds.
 For example, an admin who should also moderate is given both `admin` and
-`moderator`. A new user starts with `reader` and `author`, so every logged-in
-user can comment and write their own posts; an admin can remove either role. An
-API client holds exactly
-one role.
+`moderator`. 
+
+A new user starts with `reader` and `author`, so every logged-in
+user can comment and write their own posts. An admin can remove either role. An
+API client holds exactly one role.
 
 ### Permission matrix
 
@@ -33,16 +31,16 @@ Baseline: anyone - including anonymous visitors - can read published posts. The
 table lists every *additional* permission, one row per grant. Anything not listed
 is denied (default-deny).
 
-Scope column: `own` = only when the principal is the owner/author of the item;
-`any` = regardless of owner; `-` = ownership not applicable.
+Scope column: `own` = only when the principal is the owner/author of the item.
+`any` = regardless of owner.
 
 | Role | Action | Resource | Scope | Meaning |
 |---|---|---|---|---|
-| reader | create | comment | - | post a new comment |
+| reader | create | comment | n/a | post a new comment |
 | reader | write | comment | own | edit their own comment |
 | reader | delete | comment | own | delete their own comment |
 | author | read | draft | own | read their own draft |
-| author | create | draft | - | start a new draft (the author becomes its owner) |
+| author | create | draft | n/a | start a new draft (the author becomes its owner) |
 | author | write | draft | own | edit their own draft |
 | author | delete | draft | own | delete their own draft |
 | author | publish | draft | own | publish their own draft (it becomes a post) |
@@ -59,22 +57,20 @@ Scope column: `own` = only when the principal is the owner/author of the item;
 
 ### Requirements
 - **AUTHZ-1 (default deny).** Every entry point enforces a server-side
-  `<role, action, resource, scope>` check before acting; absent a matching grant
-  the request is denied. Verified by tests that each endpoint rejects every role
-  not in the matrix.
+  `<role, action, resource, scope>` check before acting. If no row of the
+  matrix allows the request, the app refuses it with 403.
 - **AUTHZ-2 (ownership).** `scope=own` is enforced by comparing the stored
   owner/author id to the authenticated principal id, never from client-supplied
-  input. Verified by an attempt to act on another principal's resource returning
-  denied.
+  input.
 - **AUTHZ-3 (draft privacy).** A draft is readable and editable only by its
-  author; no other role, editor included, can read or modify another user's
+  author. No other role, editor included, can read or modify another user's
   draft. Comments can be created only on published posts, so a draft never
-  has comments, not even from its author. Verified by test.
-- **AUTHZ-4 (publish ownership).** Only the owning author may publish their post;
-  editor may edit but may not publish or delete. Verified by test.
+  has comments, not even from its author.
+- **AUTHZ-4 (publish ownership).** Only the owning author may publish their post.
+  Editor may edit but may not publish or delete.
 - **AUTHZ-5 (admin scope).** The admin role by itself grants only user and
-  client management and carries no content authorship or moderation rights; an
-  admin moderates only if they also hold the `moderator` role. Verified by test.
+  client management and carries no content authorship or moderation rights. An
+  admin moderates only if they also hold the `moderator` role.
 - **AUTHZ-6 (fail closed and logged).** An authorization failure returns HTTP 403
   and is written to the application log with the role, action, and resource.
 
@@ -107,7 +103,7 @@ access uses client credentials. These requirements address threats A4 (JWT forge
   lifetime <= 15 minutes and claims `iss`, `aud`, `sub`, `exp`, `iat`, `jti`. No
   secret is placed in the payload.
 - **AUTHN-10 (token verification).** API-token verification uses a **fixed
-  algorithm** (RS256) and checks signature, `exp`, `iss`, `aud`; `alg:none` and
+  algorithm** (RS256) and checks signature, `exp`, `iss`, `aud`. `alg:none` and
   any HMAC algorithm are rejected. The client's role is resolved from the database
   per request, never trusted from the token.
 - **AUTHN-11 (brute-force resistance).** `POST /oauth/token` is rate-limited
@@ -119,43 +115,37 @@ These requirements address threats A6 (SQL injection through search), A3
 scripting through Markdown).
 
 - **INPUT-1 (search scope).** `GET /search` is open to anyone, including
-  anonymous visitors, and returns only published posts; a draft never appears
+  anonymous visitors, and returns only published posts. A draft never appears
   in a result, whoever searches. It shows at most 10 matches, newest first,
   each as the title (linked to the post), the author's name, and the date,
-  with no excerpt of the body. Verified by test.
+  with no excerpt of the body.
 - **INPUT-2 (bound search query).** The search text is passed to the database
   only as a bound parameter and never concatenated into SQL. The `LIKE`
   wildcards `%` and `_` in the text are escaped, so they match only
-  themselves. Text longer than 100 characters is rejected. Verified by tests
-  that an injection payload such as `' OR 1=1 --` returns no extra rows and
-  that `%` matches only a literal `%`.
+  themselves. Text longer than 100 characters is rejected.
 - **INPUT-3 (import is author-only and one-time).** Importing a post body from
   a URL requires the `create draft` grant. The server fetches the URL once,
   stores the fetched text as the body of a new draft, and does not store the
-  URL. Verified by test.
+  URL.
 - **INPUT-4 (guarded fetch).** Every import goes through one guarded fetcher,
   which:
-  - accepts only `https://` URLs;
+  - accepts only `https://` URLs.
   - resolves the hostname and rejects loopback, private, link-local, and other
     non-public addresses, including the ECS task metadata endpoint
-    `169.254.170.2`;
+    `169.254.170.2`.
   - connects to the exact address it checked, so that a hostname cannot
-    resolve differently at fetch time (DNS rebinding);
-  - checks every redirect target in the same way;
-  - accepts only text content types (`text/plain`, `text/markdown`);
-  - gives the whole fetch, redirects included, 5 seconds;
+    resolve differently at fetch time (DNS rebinding).
+  - checks every redirect target in the same way.
+  - accepts only text content types (`text/plain`, `text/markdown`).
+  - gives the whole fetch, redirects included, 5 seconds.
   - reads the body piece by piece and stops as soon as it passes 100 KB, so a
     huge file is never held in memory.
 
   A rejected or failed fetch creates no post and shows the author an error
-  that does not reveal the internal response. Verified by tests for
-  `localhost`, `169.254.170.2`, a private address, `http://`, a redirect to an
-  internal host, a wrong content type, an oversized file, and one successful
-  import.
+  that does not reveal the internal response.
 - **INPUT-5 (no credentials behind the fetcher).** The ECS task has no IAM task
   role, so even if INPUT-4 fails, the metadata endpoint holds no AWS
-  credentials (journal Entry #14). Verified by the OpenTofu code in
-  `infra/main/ecs.tf`.
+  credentials.
 - **INPUT-6 (safe Markdown).** Post and comment bodies are rendered from
   Markdown by one helper, which converts the text with `redcarpet` and then
   passes the HTML through `sanitize` with an allowlist (paragraphs, line
@@ -163,32 +153,31 @@ scripting through Markdown).
   horizontal rules, and links with `http`, `https`, or `mailto` targets only,
   marked `rel="nofollow noopener"`). Raw HTML, `<script>`, event-handler attributes such
   as `onerror`, and `javascript:` links never reach the page. The Content
-  Security Policy (`script-src 'self'`) remains the second layer. Verified by
-  tests that these payloads render as harmless text or are removed.
+  Security Policy (`script-src 'self'`) remains the second layer.
 
 ## Secrets management
 These requirements address threat A5 (secret exposure).
 
 - **SEC-1 (no secrets in repo).** No secret is ever committed. Enforced by a
   betterleaks step in the GitHub Actions continuous-integration (CI) workflow that
-  scans the branch and its history and fails the build on any detection;
-  developers also run betterleaks by hand before pushing.
+  scans the branch and its history and fails the build on any detection.
+  Developers also run betterleaks by hand before pushing.
 - **SEC-2 (managed secret store).** Production secrets (Cognito app client secret,
   database credentials, JWT signing key) live in AWS Secrets Manager and are
-  injected into the ECS task at runtime; never baked into the image or the repository.
+  injected into the ECS task at runtime. Never baked into the image or the repository.
 - **SEC-3 (hashed client secrets).** API client secrets are high-entropy random
-  values stored only as SHA-256 hashes, compared in constant time; the plaintext
+  values stored only as SHA-256 hashes, compared in constant time. The plaintext
   is shown exactly once at creation and never again.
 - **SEC-4 (signing key).** The RS256 JWT signing private key is held in AWS Secrets Manager,
   never leaves the server process, and is rotatable without code changes.
-- **SEC-5 (app credentials).** Only development uses Rails encrypted credentials;
-  production reads every secret from Secrets Manager and needs no master key. The
+- **SEC-5 (app credentials).** Only development uses Rails encrypted credentials.
+  Production reads every secret from Secrets Manager and needs no master key. The
   master key is never committed (`/config/*.key` git-ignored).
 - **SEC-6 (rotation & revocation).** Client secrets have an expiry and can be
-  rotated; API clients can be revoked; the signing key can be rotated. All take
+  rotated. API clients can be revoked. The signing key can be rotated. All take
   effect without redeploying code.
 - **SEC-7 (no secrets in logs).** `config.filter_parameters` redacts secrets,
-  tokens, and `code`; secrets never appear in logs or error output.
+  tokens, and `code`. Secrets never appear in logs or error output.
 - **SEC-8 (infrastructure state).** The OpenTofu state, which can hold
   resource attributes including secrets, lives only in a dedicated S3 bucket
   with versioning, server-side encryption, all public access blocked, and
@@ -273,7 +262,7 @@ Misconfiguration).
   commit.
 - **DEPLOY-8 (least-privilege cloud roles).** Every IAM (Identity and Access
   Management) role - for CodeBuild, CodePipeline, and the ECS task - grants only
-  the actions and resources it needs; no role uses a wildcard `"Action": "*"`,
+  the actions and resources it needs. No role uses a wildcard `"Action": "*"`,
   and no security group opens the database to the internet.
 - **DEPLOY-9 (infrastructure as code).** Every AWS resource is defined in
   OpenTofu code in the repository, with pinned OpenTofu and provider versions
