@@ -10,8 +10,8 @@ and how it is closed. The record is a GitHub issue with the `finding` label.
 |---|---|---|
 | The CI gates (RuboCop, bundler-audit, Brakeman, the tests, betterleaks, Trivy, Semgrep) | Every push and pull request, and `baseline` every day at 06:00 UTC (`.github/workflows/ci.yml:9`) | A red job in GitHub Actions |
 | Dependabot | Weekly, for gems, actions, and the base image (`.github/dependabot.yml`) | A pull request |
-| The ECR image scan | Every pushed image (`infra/main/ecr.tf`) | The scan result in ECR |
-| CloudWatch alarms | Failed logins, 401, 403, server errors, unhealthy containers (`infra/main/monitoring.tf`) | An email through the alerts topic |
+| The ECR image scan | Every pushed image (`infra/main/ecr.tf`) | Only by looking at the scan result in the ECR console. There is no alarm, and the deploy does not wait for it. |
+| CloudWatch alarms | Rejected login callbacks, 401, 403, server errors, unhealthy containers (`infra/main/monitoring.tf`) | An email through the alerts topic |
 | Manual testing | Code review and pentests | The tester |
 
 A red gate that is fixed in the same pull request needs no issue: the
@@ -55,8 +55,8 @@ triage.
 
 | Finding | Source | Path through the process |
 |---|---|---|
-| PT-9, logged-in pages stay in the browser cache (issue #8, Low) | Manual pentest, 2026-12-02 | Recorded, fixed with `no-store` and a test that fails without it (commit `bd4a3f9`), retested after deploy, closed as completed on the same day. |
-| TLS-1, CBC ciphers in TLS 1.2 (issue #6, Low) | testssl.sh, 2026-12-02 | Fixed by switching the AWS policy (commit `f7a0f5d`), deployed through the approved infrastructure plan, retested with testssl.sh, and closed. |
+| PT-9, logged-in pages stay in the browser cache (issue #8, Low) | Manual pentest, 2026-12-02 | Recorded, fixed with `Cache-Control: no-store` for logged-in pages in `app/controllers/application_controller.rb` and a test that fails without it, retested after deploy, closed as completed on the same day. |
+| TLS-1, CBC ciphers in TLS 1.2 (issue #6, Low) | testssl.sh, 2026-12-02 | Fixed by switching the load balancer to the policy `ELBSecurityPolicy-TLS13-1-2-Res-2021-06` in `infra/main/alb.tf`, deployed through the approved infrastructure plan, retested with testssl.sh, and closed. |
 | TLS-3, no OCSP stapling (issue #9, Info) | testssl.sh, 2026-12-02 | Accepted, because the AWS load balancer cannot staple. Closed as not planned with that reason. |
 | `check-unscoped-find` in `comments_controller.rb` | Semgrep `p/ruby`, 2026-11-27 | Triaged as a false positive, because each action calls `authorize!` and tests prove it. Suppressed on its line with the reason. |
 | `websocket-driver` 0.8.2 (GHSA-pf93-24xc-xgxc, Critical) | bundler-audit in CI, 2026-11-30 | The advisory appeared after the laptop's last update. The gate went red, the gem was upgraded to 0.9.1 in the same change, and the next run was green. |

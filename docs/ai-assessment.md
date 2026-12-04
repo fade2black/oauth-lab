@@ -115,7 +115,7 @@ All were checked against the code and are real:
    an attacker lock out a known client.
 
 Findings 1, 4 and 6 were fixed. Findings 2, 3, 5 and 7 are accepted until
-2027-03-01, each with its reason, in GitHub issues #14, #13, #12 and #15.
+2027-03-01, each with its reason.
 
 ## Where a person is still needed
 

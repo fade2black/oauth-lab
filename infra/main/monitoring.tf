@@ -71,7 +71,7 @@ locals {
     failed-logins = {
       pattern   = "?\"ID token rejected\" ?\"Token exchange failed\""
       threshold = 10
-      meaning   = "Failed logins: possible login attack"
+      meaning   = "Rejected login callbacks: possible forged or replayed login"
     }
     forbidden = {
       pattern   = "\"Completed 403\""

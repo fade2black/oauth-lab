@@ -72,14 +72,15 @@ machine identity (API tokens).
   reviewed plan.
 - **Production (AWS):** AWS CodePipeline takes the source from GitHub,
   AWS CodeBuild tests, scans, and builds the image and pushes it to Amazon ECR,
-  and the pipeline deploys it to Amazon ECS on Fargate. An Application Load
+  and the pipeline deploys it to Amazon ECS on Fargate. The containers run in
+  private subnets and connect out only through a NAT gateway. An Application Load
   Balancer ends HTTPS with an AWS Certificate Manager certificate for
   `litepress.bayram.link` (DNS in Amazon Route 53). No secrets are baked into the
   image. Sessions and the rate-limit counters of the token endpoint are files
   in the container's `tmp/cache/` folder (Rails' default cache), so the app
   runs as a single container and a restart logs users out.
 - **Database (production):** Amazon RDS for PostgreSQL in private subnets -
-  the app connects as the RDS master user (accepted, issue #13),
+  the app connects as the RDS master user (accepted for the demo),
   TLS-required connections, not publicly exposed.
 - **Secrets:** AWS Secrets Manager, injected into the ECS task at runtime.
   Rails encrypted credentials for app-level config. No secrets in the repo or

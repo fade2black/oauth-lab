@@ -188,14 +188,14 @@ push a commit that changes `main/`.
 |---|---|
 | `main.tf` | No resources. It sets the state location, the state encryption, and the AWS provider. |
 | `cognito.tf` | The Cognito user pool where people sign up and log in, the app client Litepress uses for OpenID Connect login, and the hosted login page. |
-| `network.tf` | A VPC with two public subnets (load balancer and app containers) and two private subnets (database only) in two availability zones. There is no NAT gateway. |
+| `network.tf` | A VPC in two availability zones with three pairs of subnets: public (load balancer and two NAT gateways), app (private, the app containers, which connect out only through the NAT gateway in their zone), and database (private, no route to the internet). |
 | `dns.tf` | The TLS certificate for `litepress.bayram.link` in AWS Certificate Manager, validated through the Route 53 zone, and a CAA record that lets only Amazon issue certificates for the domain. |
 | `alb.tf` | The load balancer: HTTP redirects to HTTPS, TLS 1.2 and 1.3 only with AEAD ciphers (no CBC), access logs, and the DNS record that points the domain at it. |
 | `ecr.tf` | The image registry, with fixed tags and a vulnerability scan of every pushed image. |
 | `database.tf` | RDS PostgreSQL 17 in the private subnets, encrypted, with daily backups. AWS generates the master password and keeps it in Secrets Manager. |
 | `secrets.tf` | Three Secrets Manager entries: Rails' `secret_key_base` and the JWT signing key, which OpenTofu generates without ever writing them to the state, and `litepress/cognito`, which holds the four Cognito settings (issuer, client id, client secret, login domain) as JSON. |
 | `ecs.tf` | The ECS cluster, task definition and service on Fargate, the SSM parameter `/litepress/image-tag` with the current image tag, the execution role, the app log group, and the firewall rules between load balancer, containers and database. The app has no AWS permissions of its own. |
-| `monitoring.tf` | Email alerts through an SNS topic encrypted with its own KMS key, CloudWatch alarms on failed logins, HTTP 401 and 403 responses, server errors and unhealthy containers, a log bucket, and a CloudTrail trail, encrypted with its own KMS key, that records every AWS API call. |
+| `monitoring.tf` | Email alerts through an SNS topic encrypted with its own KMS key, CloudWatch alarms on rejected login callbacks, HTTP 401 and 403 responses, server errors and unhealthy containers, a log bucket, and a CloudTrail trail, encrypted with its own KMS key, that records every AWS API call. |
 | `pipeline.tf` | The app pipeline: Source (GitHub), Build (`buildspec.yml` at the repository root: tests and scanners, then the image, whose tag it writes to `/litepress/image-tag`), Deploy (ECS). |
 
 ```
@@ -297,9 +297,10 @@ After a new apply of `main/`, repeat the three one-time steps above.
 
 - `bootstrap/`: about 1 USD per month (the KMS key), plus a few cents for S3.
 - `pipeline/`: about 1 USD per month, plus about 0.005 USD per build minute.
-- `main/`: about 1.50 USD per day while it runs (load balancer, database, one
-  Fargate container, public IP addresses), about 40 to 50 USD per month.
-  After `tofu destroy`, almost nothing.
+- `main/`: about 4 USD per day while it runs (load balancer, database, one
+  Fargate container, public IP addresses, and the two NAT gateways, which
+  alone cost about 2.50 USD per day). Deploy it for a session and destroy it
+  afterwards. After `tofu destroy`, almost nothing.
 
 ## Rules
 

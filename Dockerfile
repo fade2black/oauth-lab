@@ -5,9 +5,11 @@
 # ECS runs it. RAILS_MASTER_KEY comes from Secrets Manager at start-up.
 
 # Must match .ruby-version. The image is the official Docker Hub Ruby image,
-# pulled from Amazon's mirror, which has no rate limit for CodeBuild.
+# pulled from Amazon's mirror, which has no rate limit for CodeBuild. The
+# digest fixes the exact image, so a moved tag cannot change our build.
+# Dependabot proposes a new tag and digest when the image is rebuilt.
 ARG RUBY_VERSION=3.4.13
-FROM public.ecr.aws/docker/library/ruby:$RUBY_VERSION-slim AS base
+FROM public.ecr.aws/docker/library/ruby:$RUBY_VERSION-slim@sha256:d1495ff8630c2f86d61f9bda1b8951851f90274aa840c7e62e97876f7c4b3130 AS base
 
 WORKDIR /rails
 

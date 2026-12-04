@@ -46,15 +46,5 @@ mapped.
 | A06 Vulnerable and Outdated Components | Bugs 11, 15 | bundler-audit on every push and daily, Dependabot weekly |
 | A07 Identification and Authentication Failures | Bug 9 | Cognito with PKCE, `sub` and `iss` identity, betterleaks |
 | A08 Software and Data Integrity Failures | Bug 13 | Pinned tools with checksums, a pinned base image, approved infrastructure plans |
-| A09 Security Logging and Monitoring Failures | No bug | CloudWatch alarms on failed logins, 401, 403, and 5xx, CloudTrail, tested with a forced alarm |
+| A09 Security Logging and Monitoring Failures | No bug | CloudWatch alarms on rejected login callbacks, 401, 403, and 5xx, CloudTrail |
 | A10 Server-Side Request Forgery | Bug 2 | `SsrfFilter` with address checks, and no task role, PT-7 |
-
-## What the mapping shows
-
-- **Every OWASP category has at least one control, and nine of ten were
-  tested with a bug or a finding.** A09 has no bug: a missing
-  alarm breaks no build, so it was tested only by forcing an alarm.
-- **Access control (A01) and injection (A03) are caught by tests, not
-  scanners.** These are the app's highest risks, and they depend on a test
-  existing for each rule.
-- **A08 is the weakest category.** Its one bug, 13, passes every gate.

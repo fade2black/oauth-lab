@@ -1,7 +1,9 @@
-# Network: a VPC with two public and two private subnets in two availability
-# zones. There is no NAT gateway: the app containers run in the public subnets
-# (their firewall admits only the load balancer), and the database runs in the
-# private subnets, which have no route to or from the internet.
+# Network: a VPC in two availability zones, with three kinds of subnet:
+# - public: the load balancer and the two NAT gateways;
+# - app (private): the app containers, which have no public address and reach
+#   the internet (ECR, Secrets Manager, CloudWatch, imported URLs) only
+#   outbound, through the NAT gateway in their own zone;
+# - database (private): the database, with no route to or from the internet.
 
 data "aws_availability_zones" "available" {
   state = "available"
@@ -26,7 +28,7 @@ resource "aws_default_security_group" "default" {
   vpc_id = aws_vpc.main.id
 }
 
-# Public subnets: 10.0.0.0/24 and 10.0.1.0/24 (load balancer and containers).
+# Public subnets: 10.0.0.0/24 and 10.0.1.0/24 (load balancer, NAT gateways).
 resource "aws_subnet" "public" {
   count             = 2
   vpc_id            = aws_vpc.main.id
@@ -82,4 +84,53 @@ resource "aws_route_table_association" "private" {
   count          = 2
   subnet_id      = aws_subnet.private[count.index].id
   route_table_id = aws_route_table.private.id
+}
+
+# App subnets: 10.0.20.0/24 and 10.0.21.0/24 (app containers, no public address).
+resource "aws_subnet" "app" {
+  count             = 2
+  vpc_id            = aws_vpc.main.id
+  cidr_block        = cidrsubnet(aws_vpc.main.cidr_block, 8, count.index + 20)
+  availability_zone = local.azs[count.index]
+
+  tags = { Name = "litepress-app-${count.index + 1}" }
+}
+
+# One NAT gateway per zone, each with a fixed public address (Elastic IP), so
+# the app in one zone keeps working if the other zone fails.
+resource "aws_eip" "nat" {
+  count  = 2
+  domain = "vpc"
+
+  tags = { Name = "litepress-nat-${count.index + 1}" }
+}
+
+resource "aws_nat_gateway" "main" {
+  count         = 2
+  allocation_id = aws_eip.nat[count.index].id
+  subnet_id     = aws_subnet.public[count.index].id
+
+  tags = { Name = "litepress-${count.index + 1}" }
+
+  depends_on = [aws_internet_gateway.main]
+}
+
+# Each app subnet sends its internet traffic to the NAT gateway in its zone.
+# The NAT gateway lets the containers connect out, but nobody can connect in.
+resource "aws_route_table" "app" {
+  count  = 2
+  vpc_id = aws_vpc.main.id
+
+  route {
+    cidr_block     = "0.0.0.0/0"
+    nat_gateway_id = aws_nat_gateway.main[count.index].id
+  }
+
+  tags = { Name = "litepress-app-${count.index + 1}" }
+}
+
+resource "aws_route_table_association" "app" {
+  count          = 2
+  subnet_id      = aws_subnet.app[count.index].id
+  route_table_id = aws_route_table.app[count.index].id
 }

@@ -178,3 +178,9 @@ Each entry says what happened, what was decided, and why.
 - **What happened:** The AI review found that `/oauth/token` answered 500 for a real client id with no secret (`Digest::SHA256.hexdigest(nil)` raises) but 401 for an unknown id, so an attacker could list valid client ids and then use the per-client rate limit to lock a client out.
 - **Decision:** Reject a missing or non-string secret before the lookup (`app/models/api_client.rb:27`), with a test that sends no secret and an array.
 - **Why:** Every failure must look the same from outside (CWE-204).
+
+## The app containers move behind NAT gateways
+
+- **What happened:** The containers ran in public subnets with their own public IP addresses, so one firewall rule was all that kept the internet from connecting to them.
+- **Decision:** Run them in private app subnets with no public address, and connect out through one NAT gateway per availability zone (`infra/main/network.tf:90`, `:108`, `:120`). The database subnets keep no internet route.
+- **Why:** Two layers instead of one. The demo runs only for a session of a few hours, so the NAT gateways cost cents.

@@ -45,3 +45,6 @@ interview-notes.md
 *.tfplan
 crash.log
 crash.*.log
+
+# My working notes with Claude: kept locally, never in git
+docs/plan.md

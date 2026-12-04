@@ -60,9 +60,10 @@ resource "aws_vpc_security_group_ingress_rule" "db_from_app" {
 # Containers -> internet over HTTPS: ECR (image pull), Secrets Manager,
 # CloudWatch Logs, Cognito (token exchange and signing keys), and the post
 # import, which fetches any URL an author gives.
-# Accepted (AWS-0104): the import's destinations cannot be listed in advance;
-# only port 443 is open, and the importer blocks SSRF (ssrf_filter). Fix in
-# production: VPC endpoints plus an egress proxy or firewall.
+# Accepted (AWS-0104): the import's destinations cannot be listed in advance.
+# Only port 443 is open, and the importer blocks SSRF (ssrf_filter). In
+# production: the import runs in a separate service with no access to our
+# data, and every fetched URL is logged.
 #trivy:ignore:AWS-0104:exp:2027-06-01
 resource "aws_vpc_security_group_egress_rule" "app_to_https" {
   security_group_id = aws_security_group.app.id
@@ -278,12 +279,13 @@ resource "aws_ecs_service" "app" {
     cognito = sha256(aws_secretsmanager_secret_version.cognito.secret_string)
   }
 
-  # Containers sit in the public subnets with a public IP address (there is
-  # no NAT gateway), but their firewall admits only the load balancer.
+  # Containers sit in the private app subnets with no public address. They
+  # connect out through the NAT gateways, and their firewall admits only the
+  # load balancer.
   network_configuration {
-    subnets          = aws_subnet.public[*].id
+    subnets          = aws_subnet.app[*].id
     security_groups  = [aws_security_group.app.id]
-    assign_public_ip = true
+    assign_public_ip = false
   }
 
   load_balancer {

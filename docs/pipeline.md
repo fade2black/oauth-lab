@@ -35,7 +35,7 @@ They go through the same four jobs.
    GitHub.
 2. **Test and build:** CodeBuild runs `bin/ci` in the same Ruby image the
    `Dockerfile` uses, against a throw-away PostgreSQL. Any failure stops the
-   build. It then builds the image, pushes it to ECR (which scans it), and
+   build. It then builds the image, pushes it to ECR, which scans it (the deploy does not wait for the result), and
    records its tag in the SSM parameter `/litepress/image-tag`.
 3. **Deploy:** ECS replaces the running container with the new image.
 
