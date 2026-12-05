@@ -18,6 +18,7 @@ class Api::BaseController < ActionController::API
   def authorize_api!(action, resource)
     return if Authorization.allowed?(role: @api_client.role.to_sym, action: action, resource: resource, owner: false)
 
+    Rails.logger.warn("authorization denied: client=#{@api_client.client_id} role=#{@api_client.role} action=#{action} resource=#{resource}")
     render json: { error: "forbidden" }, status: :forbidden
   end
 end

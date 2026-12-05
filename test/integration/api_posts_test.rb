@@ -62,6 +62,24 @@ class ApiPostsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "a refused API request is logged with the client, role, action, and resource" do
+    author = User.create!(sub: "bob-#{SecureRandom.hex(4)}", iss: "https://issuer.example", roles: [ "author" ])
+    draft = Post.create!(title: "Secret draft", body: "shh", author: author, status: "draft")
+    client, secret = ApiClient.issue!(role: "reader")
+    post oauth_token_path, params: { client_id: client.client_id, client_secret: secret }
+    token = JSON.parse(response.body)["access_token"]
+
+    log = StringIO.new
+    sink = ActiveSupport::Logger.new(log)
+    Rails.logger.broadcast_to(sink)
+    get api_post_path(draft), headers: { "Authorization" => "Bearer #{token}" }
+    Rails.logger.stop_broadcasting_to(sink)
+
+    assert_response :forbidden
+    assert_includes log.string,
+      "authorization denied: client=#{client.client_id} role=reader action=read resource=draft"
+  end
+
   test "an expired token is rejected" do
     client, _secret = ApiClient.issue!(role: "reader")
     expired_token = JWT.encode(
