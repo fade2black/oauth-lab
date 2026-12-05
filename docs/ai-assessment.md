@@ -8,7 +8,8 @@ tests) and with AI (Claude Code reviewing the code).
 - Without AI, the scanners and tests found 14 of the 15 bugs. With AI, each
   run found 13 to 15. Each side missed a different bug.
 - The AI found seven real problems that nobody had noticed.
-- Neither found PT-9, which a person found by hand on the live site.
+- Neither found the page left in the browser cache after logout (PT-9),
+  which a person found by hand on the live site.
 - AI is a strong extra reviewer, but it replaces neither the scanners, the
   tests, nor a person.
 
@@ -76,7 +77,8 @@ found.
 
 ## Where a person is still needed
 
-- **Running the app.** PT-9 shows only in a browser on the live site.
+- **Running the app.** The cached page (PT-9) shows only in a browser on
+  the live site.
 - **Proof.** The AI cannot run an exploit, so a person confirms each
   finding.
 - **Judgement.** Accepting a risk needs business context.
