@@ -62,4 +62,3 @@ The threat model and requirements explain what we protect and why. The
 validation report and the metrics report show how well the checks work.
 The findings-management process and the secure development policy describe
 how the team works. The AI assessment compares AI with tools and people.
-And the engineering journal records each decision.
