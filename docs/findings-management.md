@@ -30,6 +30,15 @@ raise or lower it, and writes down why.
 | Low | Hardening: no direct attack, but a better setting exists. | The next planned change |
 | Info | Nothing to fix. Recorded so the decision is visible. | No deadline |
 
+The industry standard for scoring a vulnerability is CVSS (the Common
+Vulnerability Scoring System, maintained by FIRST). It rates a vulnerability
+from 0 to 10, based on how it is exploited and what it affects, and groups
+the scores as Low (0.1 to 3.9), Medium (4.0 to 6.9), High (7.0 to 8.9), and
+Critical (9.0 to 10.0). Public advisories for gems and images, and so most
+scanner results, carry a CVSS score. The table above translates these levels
+into what they mean for this app, and is used for findings that have no
+score, such as those from manual review.
+
 The deadline counts from the moment the finding is reported, not from
 triage.
 
