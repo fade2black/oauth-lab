@@ -8,7 +8,7 @@ machine API, and admin pages, running on AWS at
 program: the rules, checks, and processes that find security problems
 early and handle them until they are fixed.
 
-## Why it matters to the business
+## Business risks
 
 A blog holds users' unpublished drafts, their accounts, and API access for
 partners. The main business risks are another user reading or changing
