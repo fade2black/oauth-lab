@@ -66,6 +66,7 @@ a production deployment must change.
 | A deleted post is gone for good, and the log records the request (`DELETE /posts/42`) but not who sent it. Only refused attempts are logged with the user. | The demo holds no real content, and the database backup can restore a post. | An audit log entry for every deletion and role change, with the user, the time, and the record. A soft delete, so a post can be restored. |
 | ECR scans every pushed image, but nothing reads the result, so an image with a known vulnerability is still deployed. | bundler-audit and Trivy already block the build on vulnerable gems and an insecure `Dockerfile`. | The build scans the finished image (`trivy image`) and stops before deploy on a HIGH or CRITICAL finding. |
 | A login callback with a forged `state` is refused without a log line (`app/controllers/sessions_controller.rb:36`), so the alarm for rejected login callbacks does not count it. | The request is refused either way, so no attacker gains access. | Log every refused callback and count it in the alarm. |
+| No alarm fires when no container runs at all. `litepress-unhealthy` counts unhealthy containers, so with none it stays at 0. `litepress-server-errors` counts errors from the app, while the load balancer itself answers `503` when no container is left. | The two alarms cover a broken container, and the demo is watched by hand while it runs. | Alarm when the number of healthy containers (`HealthyHostCount`) drops below 1, and on errors from the load balancer itself (`HTTPCode_ELB_5XX_Count`). |
 
 ## Checks after deployment
 
