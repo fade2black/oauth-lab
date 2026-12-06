@@ -44,6 +44,7 @@ a production deployment must change.
 | Sessions and the token rate-limit counters are files in the container's `tmp/cache/` (Rails' default cache), so only one container can run, a restart logs users out, and the folder has no size limit. | One container is enough for the demo. | A shared cache with a size limit, such as Solid Cache in the database, so several containers can run. |
 | A deleted post is gone for good, and the log records the request (`DELETE /posts/42`) but not who sent it. Only refused attempts are logged with the user. | The demo holds no real content, and the database backup can restore a post. | An audit log entry for every deletion and role change, with the user, the time, and the record. A soft delete, so a post can be restored. |
 | ECR scans every pushed image, but nothing reads the result, so an image with a known vulnerability is still deployed. | bundler-audit and Trivy already block the build on vulnerable gems and an insecure `Dockerfile`. | The build scans the finished image (`trivy image`) and stops before deploy on a HIGH or CRITICAL finding. |
+| A login callback with a forged `state` is refused without a log line (`app/controllers/sessions_controller.rb:36`), so the alarm for rejected login callbacks does not count it. | The request is refused either way, so no attacker gains access. | Log every refused callback and count it in the alarm. |
 
 ## Checks after deployment
 
