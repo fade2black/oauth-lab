@@ -76,8 +76,19 @@ live site:
 1. `/up` answers 200, and a request with a foreign `Host` header answers
    403, so `config.hosts` admits real traffic and rejects the rest.
 2. Logging in works end to end.
-3. A test alarm arrives by email through the KMS-encrypted topic.
+3. Every alarm sends an email through the KMS-encrypted topic.
+   `ruby evidence/attacks/forge_callback.rb 25` fires `litepress-failed-logins`
+   and `litepress-unauthorized`. Reloading `/admin/users` 25 times in a
+   minute as a user without the admin role fires `litepress-forbidden`.
+   `aws cloudwatch set-alarm-state` tests the email of the other two without
+   breaking the site.
 4. `aws cloudtrail get-trail-status` shows that CloudTrail is logging and
    delivering, with no delivery error, under its KMS key.
 5. testssl.sh confirms the TLS settings from outside. The results are in
    `docs/validation-report.md`.
+6. A draft post imported from `https://checkip.amazonaws.com` shows the
+   address the app connects out from. It must be one of the NAT gateways'
+   addresses (`aws ec2 describe-nat-gateways`).
+7. The ECR scan of the deployed image shows no HIGH or CRITICAL finding
+   that has a fix. A finding without a fix is recorded and accepted with an
+   expiry date.

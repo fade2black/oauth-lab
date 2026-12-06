@@ -68,6 +68,7 @@ triage.
 | TLS-1, CBC ciphers in TLS 1.2 (issue #6, Low) | testssl.sh, 2026-12-02 | Fixed by switching the load balancer to the policy `ELBSecurityPolicy-TLS13-1-2-Res-2021-06` in `infra/main/alb.tf`, deployed through the approved infrastructure plan, retested with testssl.sh, and closed. |
 | TLS-3, no OCSP stapling (issue #9, Info) | testssl.sh, 2026-12-02 | Accepted, because the AWS load balancer cannot staple. Closed as not planned with that reason. |
 | `check-unscoped-find` in `comments_controller.rb` | Semgrep `p/ruby`, 2026-11-27 | Triaged as a false positive, because each action calls `authorize!` and tests prove it. Suppressed on its line with the reason. |
+| ECR-1, Debian packages with known vulnerabilities in the deployed image (issue #16, High) | ECR image scan, 2026-12-06 | The scan of the running image showed 14 HIGH findings, mostly in openssl. `apt-get upgrade -y` in the base stage of the `Dockerfile` installed the fixes Debian had released, and the rescan after deploy showed 5 HIGH. The remaining findings have no fix yet and are accepted until 2027-01-06. |
 | `websocket-driver` 0.8.2 (GHSA-pf93-24xc-xgxc, Critical) | bundler-audit in CI, 2026-11-30 | The advisory appeared after the laptop's last update. The gate went red, the gem was upgraded to 0.9.1 in the same change, and the next run was green. |
 
 ## Review
