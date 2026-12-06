@@ -151,10 +151,8 @@ Docker container on Amazon ECS on Fargate, with Amazon RDS for PostgreSQL.
   scan on every push and fails on a HIGH or CRITICAL finding. Accepted
   findings carry an inline `#trivy:ignore:<rule>:exp:<date>` comment, with
   the reason, directly above their resource. MEDIUM and LOW findings do not
-  block this demo. The full scan at every level is kept in
-  `evidence/trivy-baseline-full.txt`. In production, every finding at every
-  level must be fixed or accepted with a reason, and the gate should fail on
-  MEDIUM too.
+  block this demo. In production, every finding at every level must be fixed
+  or accepted with a reason, and the gate should fail on MEDIUM too.
 - `semgrep scan --config .semgrep/ --metrics=off --error --exclude .semgrep .`
   scans the code with the rules in `.semgrep/` (install it with
   `brew install semgrep`, version 1.187.0). `.semgrep/p-ruby.yml` is a

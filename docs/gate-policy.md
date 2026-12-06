@@ -57,6 +57,6 @@ because it would also hide every future instance.
 |---|---|
 | No branch protection: a private repository on a free GitHub plan cannot enforce it, so the rule "never merge a red check" is a convention. | Branch protection on `baseline` requires all four jobs and one review before a merge. |
 | The AWS app pipeline does not run betterleaks, Trivy, or Semgrep, so a push to `baseline` deploys even while they are red. | The app pipeline runs all four checks, or deploys only commits whose GitHub checks passed. |
-| Trivy blocks only HIGH and CRITICAL. 21 lower findings (6 MEDIUM, 15 LOW) are recorded in `evidence/trivy-baseline-full.txt` but not blocking (bug 13 passes for this reason). | Every finding is fixed or accepted with a reason, and the gate fails on MEDIUM too. |
+| Trivy blocks only HIGH and CRITICAL. MEDIUM and LOW findings are reported but do not block (bug 13 passes for this reason). | Every finding is fixed or accepted with a reason, and the gate fails on MEDIUM too. |
 | Cognito MFA is optional and its paid threat protection is off. | MFA is required (`mfa_configuration = "ON"`) and threat protection is on. |
 | CSRF opt-outs are caught by no tool. | Code review checks for `skip_before_action :verify_authenticity_token`. |
