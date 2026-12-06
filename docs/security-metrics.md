@@ -78,6 +78,6 @@ they are left out of the MTTR.
 
 | Numbers | Source |
 |---|---|
-| Fixed, accepted, and open findings | GitHub issues #6 to #15 (`gh issue list --label finding --state all`), `docs/manual-review.md`, `docs/validation-report.md`, `docs/ai-assessment.md`, `docs/hardening.md`, and the `trivy:ignore` lines in `infra/` |
+| Fixed, accepted, and open findings | GitHub issues #17 to #26 (`gh issue list --label finding --state all`), `docs/manual-review.md`, `docs/validation-report.md`, `docs/ai-assessment.md`, `docs/hardening.md`, and the `trivy:ignore` lines in `infra/` |
 | 28 hours (rack) | GitHub Actions on `baseline`: bundler-audit first red on 2026-12-04 at 11:52 UTC, rack 3.2.9 pushed on 2026-12-05 at 15:59 UTC |
 | 20 hours | GitHub Actions on `baseline`: first red run on 2026-12-01 at 13:58 UTC, fix pushed on 2026-12-02 at 10:33 UTC (`gh run list --workflow ci.yml --branch baseline`) |

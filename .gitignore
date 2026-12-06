@@ -49,3 +49,6 @@ crash.*.log
 
 # My working notes with Claude: kept locally, never in git
 docs/plan.md
+
+# AI assistant instructions: local only
+CLAUDE.md
