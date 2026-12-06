@@ -28,6 +28,27 @@ Internet ──443──► Load balancer (TLS 1.2/1.3) ──app port──► 
 | Audit | CloudTrail records every account change in all regions, with log-file validation, encrypted with its own KMS key. | `infra/main/monitoring.tf:350`, `:352`, `:310` |
 | Alerts | Email alarms for rejected login callbacks (a code or token from Cognito that fails the app's checks, 10 in a minute), bursts of 403 and 401 responses, server errors, and an unhealthy container. The alert topic is encrypted with its own KMS key. | `infra/main/monitoring.tf:70`, `:129`, `:144`, `:27` |
 
+## When an alarm sends an email
+
+The app writes its log to CloudWatch. A metric filter counts the log lines
+that match a pattern, and an alarm checks the count. When the count reaches
+the threshold, the alarm switches from OK to ALARM and sends a message to
+the `litepress-alerts` topic, which emails every confirmed subscriber
+(`infra/main/monitoring.tf:50`, `:57`). The email goes out only at that
+switch. An alarm that is already in ALARM sends nothing more, and no email
+says that the alarm is back to OK.
+
+| Alarm | Sends an email when | Why it matters | Where |
+|---|---|---|---|
+| `litepress-failed-logins` | 10 or more log lines say `ID token rejected` or `Token exchange failed` within one minute. | Someone may be sending forged or replayed login callbacks, with a code or token that Cognito or the app rejects. | `infra/main/monitoring.tf:71` |
+| `litepress-forbidden` | 20 or more responses are `403 Forbidden` within one minute. | Someone may be probing for pages or records their role does not allow. | `infra/main/monitoring.tf:76` |
+| `litepress-unauthorized` | 20 or more responses are `401 Unauthorized` within one minute. | Someone may be guessing API client secrets. | `infra/main/monitoring.tf:81` |
+| `litepress-server-errors` | The load balancer counts 5 or more `5xx` responses from the app within five minutes. | The app is failing, perhaps because of a bug or an attack that crashes requests. | `infra/main/monitoring.tf:128` |
+| `litepress-unhealthy` | At least one container fails the `/up` health check for three minutes in a row. | The site may be down, and the load balancer has no healthy container to send users to. | `infra/main/monitoring.tf:143` |
+
+`evidence/attacks/forge_callback.rb` tests the first alarm, and with 20 or
+more rounds also the third.
+
 ## Accepted for the demo, and what production needs
 
 Each row is a setting accepted for the demo, why it was accepted, and what
