@@ -3,10 +3,10 @@
 ## What was built
 
 Litepress is a small multi-user blog with login through Amazon Cognito, a
-machine API, and admin pages, running on AWS at
-`https://litepress.bayram.link`. Around it we built an application security
-program: the rules, checks, and processes that find security problems
-early and handle them until they are fixed.
+machine API, and admin pages, deployed on AWS at
+`https://litepress.bayram.link` for test sessions. Around it we built an
+application security program: the rules, checks, and processes that find
+security problems early and handle them until they are fixed.
 
 ## Business risks
 

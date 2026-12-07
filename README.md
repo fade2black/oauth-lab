@@ -7,7 +7,9 @@ software early and handle them until they are fixed.
 
 The application is **Litepress**, a small multi-user blog written in Ruby
 on Rails, with login through Amazon Cognito, a machine API, and admin
-pages. It runs on AWS at `https://litepress.bayram.link`.
+pages. It is deployed on AWS at `https://litepress.bayram.link` only for
+test sessions. Between sessions the environment is torn down to save cost,
+and `infra/README.md` deploys it again from scratch.
 
 > **Deploying it yourself?** The code uses the author's own domain
 > (`bayram.link`), Cognito login prefix, and GitHub repository. Replace them

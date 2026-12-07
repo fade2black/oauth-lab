@@ -1,9 +1,10 @@
 # Deployment and Hardening Report
 
-Litepress runs at `https://litepress.bayram.link` in one AWS account, region
-`eu-central-1`. Every resource is OpenTofu code in `infra/`, scanned by Trivy
-and Semgrep and changed only through a reviewed plan. `infra/README.md`
-explains how to deploy it from scratch and how to destroy it.
+Litepress is deployed at `https://litepress.bayram.link` in one AWS account,
+region `eu-central-1`, only for test sessions, and is torn down in between.
+Every resource is OpenTofu code in `infra/`, scanned by Trivy and Semgrep
+and changed only through a reviewed plan. `infra/README.md` explains how to
+deploy it from scratch and how to destroy it.
 
 ```
 Internet ──443──► Load balancer (TLS 1.2/1.3) ──app port──► ECS container ──5432──► RDS PostgreSQL
