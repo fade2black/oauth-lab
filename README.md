@@ -138,38 +138,18 @@ Docker container on Amazon ECS on Fargate, with Amazon RDS for PostgreSQL.
 
 ## Checks
 
-- `bin/rails test` runs the test suite.
-- `bin/ci` runs the full gate that the pipeline also runs: setup, RuboCop,
-  `bundler-audit` (vulnerable gems), Brakeman (static analysis with no
-  warnings allowed), the tests, and the seeds.
-- `betterleaks git . --redact --log-opts=HEAD` scans the current branch's
-  history for secrets (install it with `brew install betterleaks`, version
-  1.10.1). Run it before you push. GitHub Actions runs the same scan on every
-  push. Known false positives (the throwaway test-database password) are
-  listed in `.betterleaksignore`.
-- `trivy config --skip-check-update --severity HIGH,CRITICAL --exit-code 1 .`
-  scans the OpenTofu code and the `Dockerfile` for insecure settings (install
-  it with `brew install trivy`, version 0.76.2). GitHub Actions runs the same
-  scan on every push and fails on a HIGH or CRITICAL finding. Accepted
-  findings carry an inline `#trivy:ignore:<rule>:exp:<date>` comment, with
-  the reason, directly above their resource. MEDIUM and LOW findings do not
-  block this demo. In production, every finding at every level must be fixed
-  or accepted with a reason, and the gate should fail on MEDIUM too.
-- `semgrep scan --config .semgrep/ --metrics=off --error --exclude .semgrep .`
-  scans the code with the rules in `.semgrep/` (install it with
-  `brew install semgrep`, version 1.187.0). `.semgrep/p-ruby.yml` is a
-  committed copy of the registry pack `p/ruby`, updated only on purpose so
-  results are reproducible. The other files are our own rules, each with a
-  test file of the same name. `semgrep test .semgrep/` checks them, and
-  `--exclude .semgrep` keeps the scan from flagging those test files.
-  Accepted findings carry a reason comment and then `# nosemgrep: <rule id>`
-  on the line above the code.
+| Tool | Command | What it checks |
+|---|---|---|
+| Tests | `bin/rails test` | The test suite |
+| Full gate | `bin/ci` | RuboCop, bundler-audit (vulnerable gems), Brakeman (static analysis), the tests, and the seeds |
+| betterleaks 1.10.1 | `betterleaks git . --redact --log-opts=HEAD` | Secrets in the branch's history |
+| Trivy 0.76.2 | `trivy config --skip-check-update --severity HIGH,CRITICAL --exit-code 1 .` | Insecure settings in the OpenTofu code and the `Dockerfile` |
+| Semgrep 1.187.0 | `semgrep scan --config .semgrep/ --metrics=off --error --exclude .semgrep .` | The code, with `p/ruby` and our own rules in `.semgrep/` |
 
-GitHub Actions runs four separate jobs on every push: `checks` (`bin/ci`),
-`secrets` (betterleaks), `trivy`, and `semgrep`. Each scanner has its own
-job, so a red mark names the tool that failed. The same jobs also run every
-day at 06:00 UTC on `baseline`, the default branch, so a newly published
-advisory turns the run red without any push. Dependabot (`.github/dependabot.yml`) opens a pull request each week for newer gems, GitHub Actions, and the Ruby base image.
+GitHub Actions runs them as four jobs (`checks`, `secrets`, `trivy`,
+`semgrep`) on every push and every day at 06:00 UTC on `baseline`.
+Dependabot proposes updates weekly. How findings are accepted, and why
+MEDIUM and LOW do not block, is in `docs/gate-policy.md`.
 
 ## Deploy
 
