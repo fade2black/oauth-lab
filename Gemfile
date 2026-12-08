@@ -39,7 +39,7 @@ end
 
 gem "jwt", "~> 3.3"
 
-gem "webmock", "~> 3.42", group: :test
+gem "webmock", "~> 4.3", group: :test
 
 # Guards the post import against server-side request forgery (INPUT-4).
 gem "ssrf_filter", "~> 1.6"
