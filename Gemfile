@@ -37,7 +37,7 @@ group :development do
   gem "web-console"
 end
 
-gem "jwt", "~> 3.3"
+gem "jwt", "~> 3.4"
 
 gem "webmock", "~> 3.42", group: :test
 
